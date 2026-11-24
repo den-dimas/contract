@@ -343,6 +343,12 @@ function placeOrder({ project, catalogId, orgId, userId }) {
       [project.id, catalog.material_id],
     );
     if (!requirements[0]) return { error: 'This project does not need that material.' };
+    const [existing] = await conn.execute(
+      `SELECT o.id FROM orders o JOIN supplier_catalogs c ON c.id = o.catalog_id
+       WHERE o.project_id = ? AND c.material_id = ? LIMIT 1`,
+      [project.id, catalog.material_id],
+    );
+    if (existing.length > 0) return { error: 'This material is already ordered for this project.' };
     const quantity = Number(requirements[0].required_quantity);
     if (Number(catalog.capacity) < quantity) {
       return { error: 'This supplier no longer has enough capacity for the order.' };
