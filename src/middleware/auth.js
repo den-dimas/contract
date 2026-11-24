@@ -4,7 +4,9 @@ const { parseId } = require('../lib/parse');
 const COOKIE_NAME = 'userId';
 const SESSION_MS = 8 * 60 * 60 * 1000;
 
-const cookieOptions = { signed: true, httpOnly: true, maxAge: SESSION_MS };
+const cookieOptions = {
+  signed: true, httpOnly: true, sameSite: 'lax', maxAge: SESSION_MS,
+};
 
 /**
  * Loads the logged in user from the signed cookie into req.user.
