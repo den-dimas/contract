@@ -2,6 +2,7 @@ const MONEY_DIGITS = 2;
 
 module.exports = {
   eq: (a, b) => String(a) === String(b),
+  startsWith: (text, prefix) => String(text ?? '').startsWith(prefix),
   money: (value) => Number(value).toLocaleString('en-US', {
     minimumFractionDigits: MONEY_DIGITS,
     maximumFractionDigits: MONEY_DIGITS,
