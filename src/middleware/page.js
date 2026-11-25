@@ -2,10 +2,11 @@ const FLASH_COOKIE = 'flash';
 const FLASH_MS = 10000;
 
 /**
- * Adds res.flash and res.page.
+ * Adds res.locals.path, res.flash and res.page.
  * res.page renders a full page, or only the page body for HTMX requests.
  */
 function pageHelpers(req, res, next) {
+  res.locals.path = req.path;
   res.flash = (message) => {
     res.cookie(FLASH_COOKIE, message, { signed: true, maxAge: FLASH_MS });
   };
