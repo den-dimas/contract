@@ -1,20 +1,26 @@
-<nav class="navbar navbar-expand-lg bg-body-tertiary" hx-boost="true" hx-target="#main">
+<nav class="navbar navbar-expand-md site-nav">
   <div class="container">
-    <a class="navbar-brand" href="{{#if user}}/dashboard{{else}}/{{/if}}">Contract</a>
-    <ul class="navbar-nav me-auto">
-      {{#if user}}
-      <li class="nav-item"><a class="nav-link" href="/suppliers">Suppliers</a></li>
-      <li class="nav-item"><a class="nav-link" href="/projects">Projects</a></li>
-      {{/if}}
-    </ul>
-    <div class="d-flex align-items-center gap-2">
-      {{#if user}}
-      <span class="text-muted small">{{user.name}} ({{user.role}})</span>
-      <form action="/logout" method="POST" hx-boost="false"><button class="btn btn-outline-secondary btn-sm">Log out</button></form>
-      {{else}}
-      <a class="btn btn-outline-primary btn-sm" href="/login">Log in</a>
-      <a class="btn btn-primary btn-sm" href="/signup">Sign up</a>
-      {{/if}}
+    <a class="brand" href="{{#if user}}/dashboard{{else}}/{{/if}}">Contract</a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-controls="navMenu" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav me-auto">
+        {{#if user}}
+        <li class="nav-item"><a class="nav-link {{#if (startsWith path '/dashboard')}}active{{/if}}" href="/dashboard">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link {{#if (startsWith path '/suppliers')}}active{{/if}}" href="/suppliers">Suppliers</a></li>
+        <li class="nav-item"><a class="nav-link {{#if (startsWith path '/projects')}}active{{/if}}" href="/projects">Projects</a></li>
+        {{/if}}
+      </ul>
+      <div class="d-flex align-items-center gap-3 py-2 py-md-0">
+        {{#if user}}
+        <span class="nav-user"><strong>{{user.name}}</strong> / {{user.role}}</span>
+        <form action="/logout" method="POST"><button class="btn btn-nav">Log out</button></form>
+        {{else}}
+        <a class="btn btn-nav" href="/login">Log in</a>
+        <a class="btn btn-primary btn-sm" href="/signup">Sign up</a>
+        {{/if}}
+      </div>
     </div>
   </div>
 </nav>
