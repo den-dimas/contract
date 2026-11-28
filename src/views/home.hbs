@@ -1,7 +1,18 @@
 {{> flash}}
-<div class="py-5 text-center">
-  <h1 class="display-5">Pick suppliers by real cost and real record</h1>
-  <p class="lead">Import your supplier list, compare landed cost for each project, and rate every delivery.</p>
-  <a class="btn btn-primary" href="/signup">Start for your company</a>
+<h1 class="lede">Buy materials by landed cost, not by quote.</h1>
+<p class="lede-sub">Import supplier price lists, set the distance from each supplier to your site, and compare the full cost with delivery and tax. Rate every delivery so the next order is better informed.</p>
+<div class="actions mb-5">
+  <a class="btn btn-primary" href="/signup">Create company account</a>
   <a class="btn btn-outline-secondary" href="/login">Log in</a>
 </div>
+<h2 class="section-title"><span>How a comparison reads</span><small>sample, 50 ton rebar</small></h2>
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th>Supplier</th><th class="num">Material</th><th class="num">Delivery</th><th class="num">Tax 5%</th><th class="num">Landed cost</th></tr></thead>
+  <tbody>
+    <tr class="best"><td data-label="Supplier">Alpha Mix</td><td data-label="Material" class="num">39,000.00</td><td data-label="Delivery" class="num">1,200.00</td><td data-label="Tax 5%" class="num">2,010.00</td><td data-label="Landed cost" class="num fw-semibold">42,210.00</td></tr>
+    <tr><td data-label="Supplier">Beta Steel</td><td data-label="Material" class="num">40,000.00</td><td data-label="Delivery" class="num">250.00</td><td data-label="Tax 5%" class="num">2,012.50</td><td data-label="Landed cost" class="num fw-semibold">42,262.50</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="text-muted small mt-2">The cheaper quote is not always the cheaper delivery.</p>

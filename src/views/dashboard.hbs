@@ -1,12 +1,12 @@
 {{> flash}}
-<h1 class="h3">Dashboard</h1>
-<div class="row g-3 mt-1">
-  <div class="col-md-4"><div class="card"><div class="card-body">
-    <div class="display-6">{{counts.suppliers}}</div><div>Active suppliers</div>
-    <a href="/suppliers">Open directory</a>
-  </div></div></div>
-  <div class="col-md-4"><div class="card"><div class="card-body">
-    <div class="display-6">{{counts.projects}}</div><div>Projects</div>
-    <a href="/projects">Open projects</a>
-  </div></div></div>
+<div class="page-head">
+  <div><h1>Dashboard</h1><div class="sub">{{user.name}}</div></div>
+  <div class="actions">
+    <a class="btn btn-outline-secondary" href="/suppliers/import">Import suppliers</a>
+    <a class="btn btn-primary" href="/projects/new">New project</a>
+  </div>
 </div>
+<dl class="summary">
+  <dt>Active suppliers</dt><dd>{{counts.suppliers}} <a class="fs-6 ms-2" href="/suppliers">open</a></dd>
+  <dt>Projects</dt><dd>{{counts.projects}} <a class="fs-6 ms-2" href="/projects">open</a></dd>
+</dl>
