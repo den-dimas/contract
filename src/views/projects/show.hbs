@@ -1,10 +1,11 @@
 {{> flash}}
-<div class="d-flex justify-content-between align-items-start mb-3">
+<div class="page-head">
   <div>
-    <h1 class="h3 mb-0">{{project.name}}</h1>
-    <div class="text-muted">{{project.location}} - tax {{project.tax_percent}}%</div>
+    <div class="crumb"><a href="/projects">Projects</a> / {{project.name}}</div>
+    <h1>{{project.name}}</h1>
+    <div class="sub">{{project.location}} - tax {{project.tax_percent}}%</div>
   </div>
-  <div class="d-flex gap-2">
+  <div class="actions">
     <a class="btn btn-primary" href="/projects/{{project.id}}/compare">Compare suppliers</a>
     <a class="btn btn-outline-secondary" href="/projects/{{project.id}}/edit">Edit</a>
     <form action="/projects/{{project.id}}/delete" method="POST" onsubmit="return confirm('Delete this project?')">
@@ -13,20 +14,22 @@
   </div>
 </div>
 
-<h2 class="h5 mt-4">Material requirements</h2>
-<div id="req-error" class="text-danger small mb-2"></div>
-<table class="table align-middle">
+<h2 class="section-title">Material requirements</h2>
+<div id="req-error" class="text-danger small mb-2" role="alert"></div>
+<div class="table-wrap">
+<table class="table table-stack align-middle">
   <thead><tr><th>Category</th><th>Material</th><th style="width: 220px">Quantity</th><th>Unit</th><th></th></tr></thead>
   <tbody id="req-rows">
     {{#each requirements}}{{> requirementRow}}{{/each}}
   </tbody>
 </table>
-<form class="row g-2 mb-4"
+</div>
+<form class="panel row g-2 mx-0 mt-3"
       hx-post="/projects/{{project.id}}/requirements" hx-target="#req-rows" hx-swap="beforeend"
       hx-on::before-request="document.getElementById('req-error').textContent = ''"
       hx-on::after-request="if (!event.detail.xhr.getResponseHeader('HX-Retarget')) this.reset()">
   <div class="col-md-5">
-    <select class="form-select" name="material_id" required>
+    <select class="form-select" name="material_id" aria-label="Material" required>
       <option value="">Choose a material</option>
       {{#each materialGroups}}
       <optgroup label="{{category}}">
@@ -35,18 +38,20 @@
       {{/each}}
     </select>
   </div>
-  <div class="col-md-3"><input class="form-control" type="number" name="quantity" min="0.01" step="0.01" placeholder="Quantity" required></div>
-  <div class="col-md-2"><button class="btn btn-outline-primary">Add</button></div>
+  <div class="col-md-4"><input class="form-control" type="number" name="quantity" min="0.01" step="0.01" placeholder="Quantity" aria-label="Quantity" required></div>
+  <div class="col-md-3 d-grid"><button class="btn btn-outline-primary">Add material</button></div>
 </form>
 
-<h2 class="h5 mt-4">Orders</h2>
+<h2 class="section-title">Orders</h2>
 {{#if orders.length}}
-<table class="table align-middle">
-  <thead><tr><th>Supplier</th><th>Material</th><th>Quantity</th><th>Total landed cost</th><th>Status</th><th>Rating</th><th></th></tr></thead>
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th>Supplier</th><th>Material</th><th class="num">Quantity</th><th class="num">Total landed cost</th><th>Status</th><th>Rating</th><th></th></tr></thead>
   <tbody>
     {{#each orders}}{{> orderRow}}{{/each}}
   </tbody>
 </table>
+</div>
 {{else}}
-<p class="text-muted">No orders yet. Compare suppliers to place one.</p>
+<div class="empty">No orders yet. Compare suppliers to place one.</div>
 {{/if}}

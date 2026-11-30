@@ -1,23 +1,25 @@
 {{> flash}}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Projects</h1>
+<div class="page-head">
+  <div><h1>Projects</h1><div class="sub">Each project has its own materials, tax and orders</div></div>
   <a class="btn btn-primary" href="/projects/new">New project</a>
 </div>
 {{#if projects.length}}
-<table class="table table-hover align-middle">
-  <thead><tr><th>Name</th><th>Location</th><th>Tax</th><th>Materials</th><th>Orders</th></tr></thead>
+<div class="table-wrap">
+<table class="table table-hover table-stack align-middle">
+  <thead><tr><th>Name</th><th>Location</th><th class="num">Tax</th><th class="num">Materials</th><th class="num">Orders</th></tr></thead>
   <tbody>
     {{#each projects}}
     <tr>
-      <td><a href="/projects/{{id}}">{{name}}</a></td>
-      <td>{{location}}</td>
-      <td>{{percent tax_rate}}</td>
-      <td>{{requirement_cnt}}</td>
-      <td>{{order_cnt}}</td>
+      <td data-label="Name"><a class="fw-semibold text-decoration-none" href="/projects/{{id}}">{{name}}</a></td>
+      <td data-label="Location">{{location}}</td>
+      <td data-label="Tax" class="num">{{percent tax_rate}}</td>
+      <td data-label="Materials" class="num">{{requirement_cnt}}</td>
+      <td data-label="Orders" class="num">{{order_cnt}}</td>
     </tr>
     {{/each}}
   </tbody>
 </table>
+</div>
 {{else}}
-<p class="text-muted">No projects yet. Create your first project to start sourcing.</p>
+<div class="empty">No projects yet. Create your first project to start sourcing.</div>
 {{/if}}
