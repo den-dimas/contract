@@ -1,12 +1,12 @@
 <tr id="catalog-{{id}}">
-  <td>{{standard_name}} <span class="text-muted small">per {{unit}}</span>
+  <td data-label="Material"><span class="fw-semibold">{{standard_name}}</span> <span class="text-muted small">per {{unit}}</span>
     {{#if error}}<div class="text-danger small">{{error}}</div>{{/if}}
     {{#if saved}}<div class="text-success small">Saved.</div>{{/if}}
   </td>
-  <td><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="unitPrice" value="{{unit_price}}"></td>
-  <td><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="capacity" value="{{capacity}}"></td>
-  <td><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="deliveryRateKm" value="{{delivery_rate_km}}"></td>
-  <td class="text-end text-nowrap">
+  <td data-label="Unit price"><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="unitPrice" value="{{unit_price}}" aria-label="Unit price"></td>
+  <td data-label="Capacity"><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="capacity" value="{{capacity}}" aria-label="Capacity"></td>
+  <td data-label="Rate per km"><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="deliveryRateKm" value="{{delivery_rate_km}}" aria-label="Delivery rate per km"></td>
+  <td class="text-end text-nowrap cell-end">
     <button class="btn btn-outline-primary btn-sm" hx-post="/suppliers/{{supplier_id}}/catalog/{{id}}" hx-include="closest tr" hx-target="#catalog-{{id}}" hx-swap="outerHTML">Save</button>
     <button class="btn btn-outline-danger btn-sm" hx-post="/suppliers/{{supplier_id}}/catalog/{{id}}/delete" hx-confirm="Delete this catalog row?" hx-target="#catalog-{{id}}" hx-swap="outerHTML">Delete</button>
   </td>

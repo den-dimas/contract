@@ -1,9 +1,9 @@
 <tr id="supplier-{{id}}">
-  <td><a href="/suppliers/{{id}}">{{company_name}}</a></td>
-  <td>{{#if license_no}}{{license_no}}{{else}}-{{/if}}</td>
-  <td>{{catalog_cnt}}</td>
-  <td><span class="badge {{#if (eq status 'active')}}text-bg-success{{else}}text-bg-secondary{{/if}}">{{status}}</span></td>
-  <td class="text-end">
+  <td data-label="Company"><a class="fw-semibold text-decoration-none" href="/suppliers/{{id}}">{{company_name}}</a></td>
+  <td data-label="License">{{#if license_no}}{{license_no}}{{else}}-{{/if}}</td>
+  <td data-label="Materials" class="num">{{catalog_cnt}}</td>
+  <td data-label="Status"><span class="tag {{#if (eq status 'active')}}tag-ok{{else}}tag-off{{/if}}">{{status}}</span></td>
+  <td class="text-end cell-end text-nowrap">
     <a class="btn btn-outline-secondary btn-sm" href="/suppliers/{{id}}/edit">Edit</a>
     {{#if (eq status 'active')}}
     <button class="btn btn-outline-danger btn-sm" hx-post="/suppliers/{{id}}/deactivate" hx-target="#supplier-{{id}}" hx-swap="outerHTML">Deactivate</button>
