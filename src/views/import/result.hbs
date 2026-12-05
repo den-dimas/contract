@@ -1,12 +1,16 @@
 {{> flash}}
-<h1 class="h3">Import result</h1>
-<div class="alert alert-success">{{imported}} row(s) imported.</div>
+<div class="page-head"><h1>Import result</h1></div>
+<div class="alert alert-success" role="status">{{imported}} row(s) imported.</div>
 {{#if hasFailures}}
-<h2 class="h6">Rows that were skipped</h2>
-<table class="table table-sm">
+<h2 class="section-title">Rows that were skipped</h2>
+<div class="table-wrap">
+<table class="table">
   <thead><tr><th>Row</th><th>Reason</th></tr></thead>
   <tbody>{{#each failures}}<tr><td>{{rowNumber}}</td><td>{{reason}}</td></tr>{{/each}}</tbody>
 </table>
+</div>
 {{/if}}
-<a class="btn btn-primary" href="/suppliers">Back to suppliers</a>
-<a class="btn btn-outline-secondary" href="/suppliers/import">Import another file</a>
+<div class="actions mt-3">
+  <a class="btn btn-primary" href="/suppliers">Back to suppliers</a>
+  <a class="btn btn-outline-secondary" href="/suppliers/import">Import another file</a>
+</div>
