@@ -1,51 +1,232 @@
 # Contract
 
-A supplier sourcing and rating platform for general contractors.
+Supplier sourcing and rating for general contractors. Compare suppliers by the real cost of getting materials to your site, then rate every delivery so the next decision is better.
 
-## Overview
+Contract is a class project for a software engineering course. This repository holds the working web app, the database scripts, and the product documents behind it.
 
-Contract helps general contractors manage their material suppliers in one place instead of scattered spreadsheets, phone calls, and text messages. A contractor imports the supplier list they already keep, compares real quotes side by side for any project, and sees which suppliers actually deliver on time and on budget, backed by their own team's past experience with them.
+![Landing page](docs/screenshots/landing.png)
 
-This repository holds the product requirements, business plan, and diagrams for Contract, a class project for a software engineering course.
+## Contents
 
-## The Problem
+- [The problem](#the-problem)
+- [What the app does](#what-the-app-does)
+- [Screenshots](#screenshots)
+- [Quick start](#quick-start)
+- [How it works](#how-it-works)
+- [Project structure](#project-structure)
+- [Routes](#routes)
+- [Database](#database)
+- [Scope and status](#scope-and-status)
+- [Product design](#product-design)
+- [Team](#team)
 
-Materials make up 40 to 60 percent of a construction project's cost, but general contractors only keep a 2 to 5 percent profit margin, so a single sourcing mistake can wipe out the margin. Contractors still coordinate purchasing through disconnected spreadsheets and unrecorded phone calls, and audits find 4 to 8 percent of material spend leaks out through unnoticed price inflation, freight surcharges, and uncredited returns nobody catches in time.
+## The problem
 
-A few tools already exist in this space, but each one misses a piece of the problem. Kojo builds trade catalogs for mechanical, electrical, and plumbing suppliers, not raw materials like concrete or steel. Toolbx is an online storefront owned by the supplier, so a contractor working with many suppliers ends up with many separate logins. ProcurePro handles bidding and subcontract paperwork but stops once the purchase order is signed. Procore does almost everything, but it is priced by yearly construction volume and does not track materials at the line item level. None of them give a contractor one simple way to compare suppliers by price and track record together.
+Materials are 40 to 60 percent of a construction project's cost, but a general contractor keeps only 2 to 5 percent as profit. One bad sourcing choice can wipe out the margin. Purchasing still runs on spreadsheets and phone calls, and audits find that 4 to 8 percent of material spend leaks away through price creep, freight surcharges, and returns nobody credited.
 
-## Scope Legend
+Existing tools each miss a piece of this.
 
-Every feature, use case, and table in this repository is tagged with its release scope.
+| Tool | Gap |
+| :--- | :--- |
+| Kojo | Catalogs for mechanical, electrical, and plumbing suppliers, not raw materials like concrete or steel. |
+| Toolbx | A storefront owned by one supplier, so a contractor ends up with many logins. |
+| ProcurePro | Covers bidding and subcontracts, then stops once the purchase order is signed. |
+| Procore | Priced by yearly construction volume and does not track materials by line item. |
+
+None of them give a contractor one simple way to compare suppliers by price and track record together.
+
+## What the app does
+
+1. **Import suppliers.** Paste or upload the CSV you already keep. The app reads the header row, suggests which column is which field, and you confirm the match.
+2. **Manage the directory.** Add suppliers and set what each one sells, with unit price, capacity, and delivery rate per km. Suppliers can be deactivated and brought back.
+3. **Plan a project.** List the materials and quantities a project needs, set the project tax rate, and enter the distance from each supplier to the site.
+4. **Compare landed cost.** Every supplier that can cover the quantity is ranked by price and track record. Sort by best overall, lowest price, nearest, or best rated.
+5. **Order and rate.** Place an order, mark it delivered, then rate on time delivery and correct quantity. The ratings feed the next ranking.
+
+## Screenshots
+
+The data below is a demo company with five suppliers and two projects.
+
+| Dashboard | Supplier directory |
+| :---: | :---: |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Supplier directory](docs/screenshots/suppliers.png) |
+
+| Supplier catalog | Column matching on import |
+| :---: | :---: |
+| ![Supplier catalog](docs/screenshots/supplier-catalog.png) | ![Import column mapping](docs/screenshots/import-mapping.png) |
+
+| Project with requirements and orders | Supplier comparison |
+| :---: | :---: |
+| ![Project detail](docs/screenshots/project.png) | ![Supplier comparison](docs/screenshots/compare.png) |
+
+The layout works on phones too. Tables turn into labeled rows on narrow screens.
+
+<img src="docs/screenshots/compare-mobile.png" alt="Supplier comparison on a phone" width="280">
+
+## Quick start
+
+You need Node.js 20 or newer and Docker.
+
+```bash
+docker compose up -d
+npm install
+cp .env.example .env
+npm start
+```
+
+Open http://localhost:3000 and sign up. The first user of a company becomes its admin.
+
+The database container loads `sql/schema.sql` and `sql/seed.sql` on first start. It listens on port 3307 so it does not clash with a local MySQL. To start over with an empty database, run `docker compose down -v` and then `docker compose up -d`.
+
+### Configuration
+
+Set these in `.env`. The defaults in `.env.example` match `docker-compose.yml`.
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `PORT` | `3000` | Port the web app listens on. |
+| `COOKIE_SECRET` | `change-me` | Signs the session cookie. Change it outside local development. |
+| `DB_HOST` | `127.0.0.1` | MySQL host. |
+| `DB_PORT` | `3307` | MySQL port. |
+| `DB_USER` | `root` | MySQL user. |
+| `DB_PASSWORD` | `rootpass` | MySQL password. |
+| `DB_NAME` | `contract` | Database name. |
+
+### Commands
+
+| Command | What it does |
+| :--- | :--- |
+| `npm start` | Runs the app with the values in `.env`. |
+| `npm test` | Runs the unit tests with the Node test runner. |
+
+## How it works
+
+### Landed cost
+
+```text
+landed cost = (material + delivery) x (1 + tax rate)
+```
+
+- **Material** is the unit price times the quantity.
+- **Delivery** is the distance in km times the supplier's delivery rate per km.
+- **Tax rate** is set on each project and defaults to 5 percent.
+
+### Ranking
+
+Each offer gets a score out of 1.
+
+```text
+score = 0.7 x (cheapest landed cost / this landed cost) + 0.3 x (average rating / 5)
+```
+
+The average rating is the mean of the on time score and the quantity score across all rated orders for that supplier. A supplier with no ratings is treated as a 3 out of 5 so new suppliers are neither rewarded nor punished.
+
+### Safeguards
+
+- **Companies are separated.** Every query is scoped to the signed in user's company, so one company never sees another's suppliers, projects, or prices.
+- **Orders are transactions.** Placing an order records it and reduces the supplier's capacity in one step. If anything fails, nothing is saved.
+- **No double ordering.** A material can be ordered only once per project.
+- **Concurrent edits are caught.** Orders carry a `version_id`. Marking an order delivered fails if someone else changed it first.
+- **Sessions.** Signed, HTTP only, same-site cookies that last 8 hours. Passwords are hashed with scrypt.
+
+## Project structure
+
+```text
+.
+├── src/
+│   ├── app.js              Express setup and route wiring
+│   ├── config.js           Reads environment variables
+│   ├── db.js               MySQL pool and transaction helper
+│   ├── lib/                Pure logic: landed cost, ranking, CSV, column matching, parsing
+│   ├── middleware/         Login check and page rendering helpers
+│   ├── routes/             auth, dashboard, suppliers, import, projects, ratings
+│   └── views/              Handlebars layouts, pages, and partials
+├── public/css/app.css      Stylesheet
+├── sql/                    schema.sql and seed.sql
+├── etl/                    SQL script and PDF for loading the course's sample data files
+├── tests/                  Unit tests
+├── docs/screenshots/       Images used in this file
+├── ERModel.md              Entity relationship diagram
+└── docker-compose.yml      MySQL for local development
+```
+
+The app is a server rendered Express site. Handlebars builds the pages and HTMX swaps small parts of a page, such as a table row, without a full reload. There is no separate API.
+
+## Routes
+
+All routes except the first group need a signed in user.
+
+| Area | Routes |
+| :--- | :--- |
+| Public | `GET /`, `GET/POST /login`, `GET/POST /signup`, `POST /logout` |
+| Dashboard | `GET /dashboard` |
+| Suppliers | `GET /suppliers`, `GET/POST /suppliers/new`, `GET /suppliers/:id`, `GET/POST /suppliers/:id/edit`, `POST /suppliers/:id/deactivate`, `POST /suppliers/:id/reactivate` |
+| Supplier catalog | `POST /suppliers/:id/catalog`, `POST /suppliers/:id/catalog/:catalogId`, `POST /suppliers/:id/catalog/:catalogId/delete` |
+| Import | `GET /suppliers/import`, `POST /suppliers/import/preview`, `POST /suppliers/import` |
+| Projects | `GET /projects`, `GET/POST /projects/new`, `GET /projects/:id`, `GET/POST /projects/:id/edit`, `POST /projects/:id/delete` |
+| Requirements | `POST /projects/:id/requirements`, `POST` and `DELETE /projects/:id/requirements/:reqId` |
+| Compare | `GET /projects/:id/compare`, `POST /projects/:id/distances` |
+| Orders | `POST /projects/:id/orders`, `POST /projects/:id/orders/:orderId/deliver` |
+| Ratings | `GET/POST /projects/:id/orders/:orderId/rating`, with `/new`, `/edit`, and `/delete` |
+
+## Database
+
+MySQL 8.4 with the schema in 3NF. The full diagram, with built and planned tables marked, is in [ERModel.md](ERModel.md).
+
+| Table | Status | Holds |
+| :--- | :--- | :--- |
+| `organizations` | Built | One row per company. |
+| `users` | Built | Accounts with a role and seat status. |
+| `suppliers` | Built | Supplier profiles with license, trade name, contact details, and description. |
+| `categories`, `master_materials` | Built | The standard material list, such as Rebar 12mm in tons. |
+| `supplier_catalogs` | Built | What each supplier sells, with price, capacity, and delivery rate. |
+| `projects`, `project_requirements` | Built | Projects and the materials each one needs. |
+| `project_supplier_distances` | Built | Distance from each supplier to each project. |
+| `orders` | Built | Purchase orders with a `version_id` for safe concurrent edits. |
+| `ratings` | Built | One rating per order. |
+| `supplier_notes`, `price_history` | In the schema, no screens yet | Notes and past purchases. The ETL script fills both. |
+| `delivery_proofs`, `supplier_status_history`, `column_mappings`, `audit_logs` | Planned | Not in the schema yet. |
+
+Two views keep the comparison query simple. `v_supplier_ratings` averages ratings per supplier and `v_supplier_rankings` joins active suppliers, their catalogs, and those averages.
+
+## Scope and status
 
 | Tag | Meaning |
 | :--- | :--- |
-| 🟢 **[MVP]** | Built in the first release. It proves the core idea. |
-| 🔵 **[Full Scope]** | Planned for later. Not built in the first release. |
+| 🟢 **MVP** | In the first release. |
+| 🔵 **Full scope** | Planned for later. |
 
-## Features
+| Feature | Status |
+| :--- | :--- |
+| Supplier directory with create, edit, deactivate | 🟢 Built |
+| CSV import with suggested column matching | 🟢 Built |
+| Projects with material requirements | 🟢 Built |
+| Landed cost comparison with four sort options | 🟢 Built |
+| Orders, delivery, and ratings | 🟢 Built |
+| Company separation and signed in sessions | 🟢 Built |
+| Excel file import | 🔵 Planned. Today the import takes CSV only. |
+| Remember a column mapping for the next upload | 🔵 Planned |
+| Team invites, seat billing, and roles beyond admin | 🔵 Planned. Every signup is an admin. |
+| Supplier portal for suppliers to edit their own catalog | 🔵 Planned |
+| Delivery confirmation with photo proof | 🔵 Planned |
+| Vendor scorecard, flagging, and blacklisting | 🔵 Planned |
+| Audit log of every change | 🔵 Planned |
+| Four part weighted score | 🔵 Planned. Today the score is price and rating. |
+| ROI calculator | 🔵 Planned |
 
-Contract is four parts working together.
+Out of scope on purpose: full Kanban or Gantt project management, which other tools already do well.
 
-- **Supplier Import [MVP]:** A contractor uploads the spreadsheet they already keep their suppliers in, in whatever format it is already in. Contract reads the header row and suggests which column matches which field, price, capacity, delivery rate, and so on, so the contractor confirms the mapping instead of retyping every supplier by hand.
-- **Supplier Directory [MVP]:** Contractors add and manage their suppliers in one place. Suppliers list what materials they sell, their prices, how much they can produce, and their delivery rate per kilometer.
-- **Project Sourcing [MVP]:** For each project, a contractor lists what materials they need. Contract shows every matching supplier with the total landed cost, price plus delivery, so contractors compare real numbers instead of just a quoted unit price.
-- **Performance Rating [MVP]:** After a delivery, the project manager rates the supplier on things like on time delivery and correct quantity. Over time this builds a performance score for each supplier that gets factored into future rankings alongside price.
+## Product design
 
-## Organization Chart
-
-This is the page map for the MVP, showing which page leads to which.
+### Page map
 
 ```mermaid
 graph TD
 A[Homepage] --> B(Login)
 A --> C(Sign Up)
 A --> D(Dashboard)
-A --> E(Supplier Portal)
-A --> F(Help and Support)
 D --> D1(Supplier Directory)
 D --> D2(Projects)
-D --> D3(Account Settings)
 D1 --> D1a(Import Spreadsheet)
 D1 --> D1b(Supplier Profile)
 D2 --> D2a(New Project)
@@ -53,13 +234,11 @@ D2 --> D2b(Project Detail)
 D2b --> D2b1(Material Requirements)
 D2b --> D2b2(Compare Suppliers)
 D2b --> D2b3(Rate Delivery)
-E --> E1(My Catalog and Pricing)
-E --> E2(Account Settings)
 ```
 
-**Dashboard** is what a GC Admin or GC Project Manager lands on after login. **Supplier Portal** is the separate, simpler side a Material Supplier logs into to manage their own catalog and pricing, nothing else. Everything under **Project Detail** is where the actual sourcing decision happens, from listing what a project needs down to rating the delivery afterward.
+The supplier portal and account settings pages from the original plan are not built yet.
 
-## Use Case Diagram
+### Use cases
 
 ```mermaid
 graph LR
@@ -71,17 +250,17 @@ graph LR
     end
 
     subgraph SYS["Supplier Sourcing and Rating System"]
-        UC3(("Create or Manage<br/>Project [MVP]"))
-        UC4(("Define Material<br/>Requirements [MVP]"))
-        UC5(("Compare and Rank<br/>Suppliers [MVP]"))
-        UC9(("Place Order [MVP]"))
-        UC6(("Rate Supplier<br/>After Delivery [MVP]"))
-        UC10(("Confirm Delivery [Full Scope]"))
-        UC1(("Manage Supplier<br/>Directory [MVP]"))
-        UC2(("Manage Material<br/>Catalog & Pricing [MVP]"))
-        UC7(("View Vendor<br/>Scorecard [Full Scope]"))
-        UC8(("Flag or Blacklist<br/>Supplier [Full Scope]"))
-        UC11(("Import Supplier<br/>Spreadsheet [MVP]"))
+        UC3(("Create or Manage<br/>Project"))
+        UC4(("Define Material<br/>Requirements"))
+        UC5(("Compare and Rank<br/>Suppliers"))
+        UC9(("Place Order"))
+        UC6(("Rate Supplier<br/>After Delivery"))
+        UC10(("Confirm Delivery<br/>Full Scope"))
+        UC1(("Manage Supplier<br/>Directory"))
+        UC2(("Manage Material<br/>Catalog and Pricing"))
+        UC7(("View Vendor<br/>Scorecard Full Scope"))
+        UC8(("Flag or Blacklist<br/>Supplier Full Scope"))
+        UC11(("Import Supplier<br/>Spreadsheet"))
     end
 
     subgraph ActorsMS[" "]
@@ -114,174 +293,40 @@ graph LR
     UC11 -. includes .-> UC1
 ```
 
-Green circles are **MVP** use cases. Blue dashed circles are **Full Scope** use cases.
+Green circles are MVP use cases and blue dashed circles are full scope.
 
 | Use case | Actor | Scope |
 | :--- | :--- | :--- |
-| Manage Supplier Directory | GC Admin | 🟢 MVP |
-| Import Supplier Spreadsheet | GC Admin | 🟢 MVP |
-| Manage Material Catalog and Pricing | Material Supplier | 🟢 MVP |
-| Create or Manage Project | GC Project Manager | 🟢 MVP |
-| Define Material Requirements | GC Project Manager | 🟢 MVP |
-| Compare and Rank Suppliers | GC Project Manager | 🟢 MVP |
-| Place Order | GC Project Manager | 🟢 MVP |
-| Rate Supplier After Delivery | GC Project Manager | 🟢 MVP |
-| Confirm Delivery | GC Project Manager | 🔵 Full Scope |
-| View Vendor Scorecard | GC Executive | 🔵 Full Scope |
-| Flag or Blacklist Supplier | GC Admin | 🔵 Full Scope |
+| Manage supplier directory | GC Admin | 🟢 MVP |
+| Import supplier spreadsheet | GC Admin | 🟢 MVP |
+| Manage material catalog and pricing | Material Supplier | 🟢 MVP |
+| Create or manage project | GC Project Manager | 🟢 MVP |
+| Define material requirements | GC Project Manager | 🟢 MVP |
+| Compare and rank suppliers | GC Project Manager | 🟢 MVP |
+| Place order | GC Project Manager | 🟢 MVP |
+| Rate supplier after delivery | GC Project Manager | 🟢 MVP |
+| Confirm delivery | GC Project Manager | 🔵 Full scope |
+| View vendor scorecard | GC Executive | 🔵 Full scope |
+| Flag or blacklist supplier | GC Admin | 🔵 Full scope |
 
-## MVP Scope
+### User stories
 
-The MVP goal is to prove the core value proposition, pick a supplier for a material based on real landed cost and real performance, not guesswork, with the smallest set of features that make that judgment possible and trustworthy.
+- **Project manager.** I want to enter the quantities a project needs, so I can compare the total landed cost across every matching supplier.
+- **Project manager.** I want to rate suppliers on punctuality and quantity after each delivery, so my team keeps a reliable record.
+- **Executive or admin.** I want to add teammates to our company account with per-seat billing, so a growing procurement team can work together. *Planned.*
+- **Executive or admin.** I want an audit log, so I can see who changed an order or a rating. *Planned.*
+- **Material supplier.** I want to keep my own catalog and freight rates up to date, so contractors see accurate quotes. *Planned.*
 
-**What's in [MVP]**
+### Planned business model
 
-- Supplier directory, create, update, and deactivate
-- Spreadsheet import with column mapping, including a basic suggested match based on header text
-- Project creation with a basic material requirement list
-- Supplier entered catalog, material, price per unit, capacity, delivery rate
-- Side by side sourcing comparison with computed landed cost, filterable by price, distance, or rating
-- A simple post delivery rating that feeds a basic price plus rating ranking score
-
-**What's out for now [Full Scope]**
-
-- Full Kanban or Gantt project management, a well solved problem with tools already built for it
-- Remembering a contractor's column mapping for their next upload
-- A formal order and delivery confirmation workflow
-- The full four part weighted score, quality, delivery, commercial, and safety
-- Blacklisting and probation status
-- Schedule syncing, embedded financing, and other later phase ideas from the roadmap
-
-## Project Status
-
-This repository holds the requirements analysis, business plan, diagrams, data model, and the MVP web app for Contract. The data model is in [ERModel.md](ERModel.md) and the database scripts are in `sql/`. The web app is built with Express, Handlebars, MySQL, and HTMX. See [Run the App](#run-the-app).
-
-## Run the App
-
-You need Node.js 20 or newer and Docker.
-
-```bash
-docker compose up -d
-npm install
-cp .env.example .env
-npm start
-```
-
-Open http://localhost:3000 and sign up. The first user of a company becomes its admin. Run the tests with `npm test`.
+- Companies subscribe as one organization with a set number of seats, for example 3 on a Starter plan and 10 on a Growth plan, with a fee per extra seat.
+- Roles: Admin for billing, invites, and audit logs. Project Manager for requirements, comparison, and orders. Field Inspector for delivery photos and ratings.
+- Proof of delivery photos would back each rating with the quantity that really arrived.
+- Flat monthly pricing of 199 dollars for Starter and 499 dollars for Growth, with an ROI calculator to show the saving from catching one pricing error.
 
 ## Team
 
-Dimas Dermawan | M11402825, 陳韋翰 | M11505112
----
-
-##  Multi-User Access, Seat-Based Billing & Audit Logging
-
-To support multi-person team collaboration within a single enterprise while maintaining accountability and financial sustainability, **Contract** implements a seat-based subscription model and detailed user-level audit tracking:
-
-1. **Company-Level Organization Accounts & Multi-User Support:**
-   * Companies subscribe under a single Organization Tenant.
-   * Multiple personnel from the same company can access the platform under unique corporate credentials, avoiding shared password risks.
-2. **Seat-Based Licensing Model (Per-Seat Billing):**
-   * Standard subscription plans include a base allocation of user seats (e.g., 3 seats included in Starter Plan, 10 seats in Growth Plan).
-   * **Additional User Seats:** Adding new team members beyond the plan's base quota automatically incurs an additional monthly seat fee (e.g., +$15/user/month).
-   * Organization Admins can manage seats, send user invitations, and adjust license quotas directly in the Billing Dashboard.
-3. **Comprehensive User Audit Logs (Activity & Modification Tracking) [Full Scope]:**
-   * **Full Traceability:** Every creation, update, or deletion action across the platform is permanently logged. This covers order placements, catalog updates, price modifications, and post-delivery ratings.
-   * **Log Details:** Each record captures the exact **User ID, User Name, Timestamp, IP Address, Modified Module, and Action Type (Create / Update / Delete)** along with before-and-after data diffs.
-   * **Audit Log Viewer:** Company Admins and Executives can query historical activity logs to investigate discrepancy issues and ensure strict operational governance.
-4. **Role-Based Access Control (RBAC):**
-   * **Admin:** Manage billing seats, user invitations, audit logs, and enterprise settings.
-   * **Project Manager (PM):** Define project material requirements, compare landed costs, and issue purchase orders.
-   * **Field Inspector:** Submit delivery receipt photos (PoD) and conduct post-delivery rating forms.
-5. **Optimistic Locking for Concurrent Edits:**
-   * When multiple employees view or edit the same purchase order simultaneously, records maintain a `version_id`. If user A updates a record while user B is editing it, user B is prompted to refresh before saving, preventing accidental data overwrites.
-
-##  Detailed User Stories
-
-- **As a GC Project Manager (PM):**
-  * I want to specify required material quantities for a project so that I can automatically calculate and compare the total landed cost across all matching suppliers. `[MVP]`
-  * I want to rate suppliers on delivery accuracy and punctuality after each fulfillment so that my team can maintain a reliable track record for future procurement. `[MVP]`
-- **As a GC Executive / Admin:**
-  * I want to add new team members to our company account with per-seat billing updates so that our expanding procurement team can collaborate securely. `[MVP]`
-  * I want to review system audit logs to track who modified specific purchase orders or supplier ratings for full transparency. `[Full Scope]`
-- **As a Material Supplier:**
-  * I want to manage and update my product catalog, unit pricing, and freight rates online so that contractors always receive accurate real-time quotes. `[MVP]`
-  * I want to view my past performance ratings and delivery feedback so that I can improve my service and secure more purchase orders. `[MVP]`
----
----
-
-##  Technical Architecture & System Specs
-
-### Tech Stack Selection (MVP)
-- **Frontend:** Handlebars templates, Bootstrap, HTMX
-- **Backend:** Node.js (Express)
-- **Database:** MySQL (schema normalized to 3NF, with tenant separation by `org_id`, views, indexes, and audit tables)
-- **Authentication:** Signed cookies, passwords hashed with scrypt
-- **Billing [Full Scope]:** Stripe API for seat subscriptions
-
-### Landed Cost Calculation Logic
-$$\text{Total Landed Cost} = (\text{Material} + \text{Delivery}) \times (1 + \text{Tax Rate})$$
-
-Material is the unit price times the quantity. Delivery is the distance in km times the delivery rate per km. The tax rate is set on each project, 5 percent by default.
-
----
-
-## Database Schema Design (3NF Normalized)
-
-The full ER diagram with MVP and Full Scope marked is in [ERModel.md](ERModel.md). The scripts are `sql/schema.sql` and `sql/seed.sql`.
-
-| Table Name | Scope | Primary Fields | Description |
-| :--- | :--- | :--- | :--- |
-| **`organizations`** | MVP | `id`, `company_name`, `plan_tier`, `max_seats` | Enterprise tenant master data. |
-| **`users`** | MVP | `id`, `org_id`, `supplier_id`, `email`, `name`, `password_hash`, `role`, `seat_status` | User accounts mapped to corporate roles and seats. |
-| **`projects`** | MVP | `id`, `org_id`, `name`, `location`, `tax_rate`, `created_by_user_id` | Project master data table. |
-| **`categories`** | MVP | `id`, `name` | Material groups such as Concrete or Steel. |
-| **`project_supplier_distances`** | MVP | `project_id`, `supplier_id`, `distance_km` | Distance from each supplier to each project. |
-| **`master_materials`**| MVP | `id`, `category_id`, `standard_name`, `unit`, plus Full Scope `material_code`, `market_price_avg`, `market_price_stdev`, `market_sample_cnt` | Standardized raw material catalog master. |
-| **`suppliers`** | MVP | `id`, `org_id`, `company_name`, `license_no`, `status`, plus Full Scope `trade_name`, `phone`, `email`, `address`, `description` | Supplier directory profiles. |
-| **`supplier_catalogs`**| MVP | `id`, `supplier_id`, `material_id`, `unit_price`, `capacity`, `delivery_rate_km` | 3NF normalized mapping for supplier quotes and freight rates. |
-| **`project_requirements`**| MVP | `id`, `project_id`, `material_id`, `required_quantity` | Detailed material quantity requirements per project. |
-| **`orders`** | MVP | `id`, `project_id`, `supplier_id`, `catalog_id`, `placed_by_user_id`, `quantity`, `version_id`, `total_landed_cost`, `status` | Purchase orders with optimistic concurrency locking (`version_id`). |
-| **`ratings`** | MVP | `id`, `order_id`, `created_by_user_id`, `punctuality_score`, `quantity_score` | Post-delivery performance rating tied to an order. |
-| **`supplier_notes`** | Full Scope | `id`, `supplier_id`, `note` | One note per row about a supplier. |
-| **`price_history`** | Full Scope | `id`, `supplier_id`, `material_id`, `quantity`, `unit_price`, `discount_pct`, `total_price`, `transacted_on`, `note` | Past purchases used to check new quotes. |
-| **`delivery_proofs`** | Full Scope | `id`, `order_id`, `uploaded_by_user_id`, `photo_url`, `delivered_quantity` | Delivery photo and the quantity that really arrived. |
-| **`supplier_status_history`** | Full Scope | `id`, `supplier_id`, `changed_by_user_id`, `status`, `reason`, `changed_at` | Flag, probation, and blacklist changes. |
-| **`column_mappings`** | Full Scope | `id`, `org_id`, `source_header`, `target_field` | Remembered spreadsheet column mapping. |
-| **`audit_logs`** | Full Scope | `id`, `org_id`, `user_id`, `action_type`, `entity_type`, `entity_id`, `changes_json`, `timestamp`, `ip_address` | System-wide immutable audit log. |
-
-### Database Optimization & Integrity Strategies
-- **Database Views (`v_supplier_rankings`):** A pre-defined database view encapsulating complex SQL joins across `suppliers`, `supplier_catalogs`, and `ratings` to calculate aggregated landed costs and rating scores, abstracting query logic for the frontend.
-- **Transactions & ACID Compliance:** Critical operations like issuing purchase orders and deducting supplier capacity execute inside SQL transactions (`BEGIN TRANSACTION ... COMMIT / ROLLBACK`) to maintain data integrity and avoid partial updates during failures.
-- **Indexing Strategy:** B-tree indexes applied on `supplier_catalogs(material_id, unit_price)` for fast side-by-side quote comparison, `orders(project_id)` for quick lookup, and `audit_logs(org_id, timestamp)` for high-performance log filtering.
-
----
-
-## Core RESTful API Endpoints
-
-- `GET /api/v1/suppliers` `[MVP]` - Fetch filtered supplier directory by location and material.
-- `POST /api/v1/suppliers/import` `[MVP]` - Import supplier CSV/Excel with column header mapping.
-- `POST /api/v1/sourcing/compare` `[MVP]` - Submit project requirements and calculate landed costs (Queries `v_supplier_rankings` view).
-- `POST /api/v1/orders` `[MVP]` - Issue a new purchase order to a selected supplier (Executed within SQL Transaction).
-- `POST /api/v1/ratings` `[MVP]` - Submit a post-delivery performance rating.
-- `POST /api/v1/org/seats/invite` `[MVP]` - Invite a new user seat (triggers per-seat billing charge).
-- `GET /api/v1/admin/audit-logs` `[Full Scope]` - Query historical modification logs filtered by user, timestamp, or entity.
-
----
-
-## Feasibility Enhancements & Solutions
-
-To strengthen platform adoption and data trustworthiness, we propose four feasible enhancement solutions:
-
-1. **Single-Sided Tooling (Excel/CSV Import) [MVP]:**
-   * *Problem:* Cold-start issues when suppliers have not yet registered.
-   * *Solution:* Allow GCs to import their existing supplier spreadsheets so the platform functions immediately as a private vendor directory without waiting for supplier onboarding.
-2. **Proof-of-Delivery (PoD) Photo Verification [Full Scope]:**
-   * *Problem:* Subjective rating bias from field workers.
-   * *Solution:* Enable field staff to upload delivery receipt photos, automatically validating delivered vs. ordered quantities to back ratings with verifiable proof.
-3. **Interactive ROI Calculator [MVP]:**
-   * *Problem:* Demonstrating value for the flat monthly fee ($199 Starter / $499 Growth).
-   * *Solution:* Integrate an ROI calculator showing how preventing a 1% pricing error on a single concrete order yields $2,000+ in savings.
-4. **Multi-Tenancy Data Isolation [MVP]:**
-   * *Problem:* GC concerns over leaking confidential pricing to competitors.
-   * *Solution:* Enforce strict tenant-level data isolation (PostgreSQL Row-Level Security), ensuring custom supplier ratings and historical quotes remain strictly private to GC executives.
+| Name | Student ID |
+| :--- | :--- |
+| Dimas Dermawan | M11402825 |
+| 陳韋翰 (Hank Chen) | M11505112 |
