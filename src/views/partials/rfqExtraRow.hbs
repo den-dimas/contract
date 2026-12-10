@@ -1,0 +1,14 @@
+<div class="row g-2 mb-2 extra-row">
+  <div class="col-md-7">
+    <select class="form-select" name="extra_material" aria-label="Extra material" required>
+      <option value="">Choose a material or service</option>
+      {{#each materialGroups}}
+      <optgroup label="{{category}}">
+        {{#each materials}}<option value="{{id}}">{{standard_name}} ({{unit}}, {{kindLabel kind}})</option>{{/each}}
+      </optgroup>
+      {{/each}}
+    </select>
+  </div>
+  <div class="col-md-3"><input class="form-control" type="number" name="extra_qty" min="0.01" step="0.01" placeholder="Quantity" aria-label="Quantity" required></div>
+  <div class="col-md-2 d-grid"><button type="button" class="btn btn-outline-danger" onclick="this.closest('.extra-row').remove(); htmx.trigger('#supplier-table', 'refresh')">Remove</button></div>
+</div>

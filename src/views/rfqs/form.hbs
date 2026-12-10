@@ -1,0 +1,59 @@
+{{> flash}}
+<div class="page-head">
+  <div><div class="crumb"><a href="/rfqs">RFQs</a> / New</div><h1>New RFQ</h1></div>
+</div>
+{{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+<form id="rfq-form" action="/rfqs" method="POST" class="form-sheet">
+  <h2 class="section-title">1. Project</h2>
+  <div class="mb-3">
+    <label class="form-label" for="project-pick">Project</label>
+    <select id="project-pick" class="form-select" name="project_id" required onchange="location.href = this.value ? '/rfqs/new?project=' + encodeURIComponent(this.value) : '/rfqs/new'">
+      <option value="">Choose a project</option>
+      {{#each projects}}<option value="{{id}}" {{#if isSelected}}selected{{/if}}>{{name}}</option>{{/each}}
+    </select>
+  </div>
+  {{#if project}}
+  <h2 class="section-title">2. Details</h2>
+  <div class="mb-3"><label class="form-label">Title</label><input class="form-control" name="title" value="{{form.title}}" maxlength="160" required></div>
+  <div class="mb-3"><label class="form-label">Notes for suppliers</label><textarea class="form-control" name="notes" rows="3" maxlength="1000">{{form.notes}}</textarea></div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-6"><label class="form-label">Quotes due (within 90 days)</label><input class="form-control" type="datetime-local" name="due_at" value="{{form.due_at}}" required></div>
+    <div class="col-md-6"><label class="form-label">Needed on site by (optional)</label><input class="form-control" type="date" name="needed_by" value="{{form.needed_by}}"></div>
+  </div>
+
+  <h2 class="section-title">3. Items</h2>
+  {{#if requirements.length}}
+  <div class="table-wrap">
+  <table class="table table-stack align-middle">
+    <thead><tr><th class="col-w-40"></th><th>Material</th><th class="col-w-200">Quantity</th><th>Unit</th></tr></thead>
+    <tbody>
+      {{#each requirements}}
+      <tr>
+        <td data-label="Include"><input class="form-check-input" type="checkbox" name="item_material" value="{{material_id}}" aria-label="Include {{material}}" {{#if isChecked}}checked{{/if}}></td>
+        <td data-label="Material" class="fw-semibold">{{material}}</td>
+        <td data-label="Quantity"><input class="form-control form-control-sm" type="number" name="qty_{{material_id}}" value="{{quantity}}" min="0.01" step="0.01" aria-label="Quantity of {{material}}"></td>
+        <td data-label="Unit">{{unit}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}
+  <p class="text-muted">All project materials are ordered already, or the project has none. Add other items below.</p>
+  {{/if}}
+  <div id="extras" class="mt-2">
+    {{#each extras}}{{> rfqExtraRowFilled}}{{/each}}
+  </div>
+  <button type="button" class="btn btn-outline-primary btn-sm mb-4" hx-get="/rfqs/new/extra-row" hx-target="#extras" hx-swap="beforeend">Add another material or service</button>
+
+  <h2 class="section-title">4. Suppliers to invite</h2>
+  <div id="supplier-table" class="mb-4"
+       hx-get="/rfqs/new/suppliers" hx-include="#rfq-form" hx-target="this" hx-swap="innerHTML"
+       hx-trigger="change[target.name=='item_material' || target.name=='extra_material'] from:#rfq-form, refresh">
+    {{> rfqSuppliers}}
+  </div>
+  <button class="btn btn-primary">Send RFQ</button>
+  <a class="btn btn-link text-decoration-none" href="/rfqs">Cancel</a>
+  {{/if}}
+</form>
+<script src="/js/rfqForm.js"></script>

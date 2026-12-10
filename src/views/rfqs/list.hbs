@@ -1,0 +1,35 @@
+{{> flash}}
+<div class="page-head">
+  <div><h1>RFQs</h1><div class="sub">Request for quote (RFQ): ask suppliers for prices and pick the best one</div></div>
+  <a class="btn btn-primary" href="/rfqs/new">New RFQ</a>
+</div>
+<ul class="nav nav-tabs mb-3">
+  {{#each tabs}}
+  <li class="nav-item"><a class="nav-link {{#if isActive}}active{{/if}}" href="/rfqs?tab={{key}}">{{#if (eq key 'open')}}Open{{else if (eq key 'awarded')}}Awarded{{else if (eq key 'cancelled')}}Cancelled{{else}}All{{/if}}</a></li>
+  {{/each}}
+</ul>
+{{#if rfqs.length}}
+<div class="table-wrap">
+<table class="table table-hover table-stack align-middle">
+  <thead><tr><th>Title</th><th>Project</th><th class="num">Items</th><th class="num">Invited</th><th class="num">Quotes</th><th>Due</th><th>Status</th></tr></thead>
+  <tbody>
+    {{#each rfqs}}
+    <tr>
+      <td data-label="Title"><a class="fw-semibold text-decoration-none" href="/rfqs/{{id}}">{{title}}</a></td>
+      <td data-label="Project"><a href="/projects/{{project_id}}">{{project}}</a></td>
+      <td data-label="Items" class="num">{{item_cnt}}</td>
+      <td data-label="Invited" class="num">{{invite_cnt}}</td>
+      <td data-label="Quotes" class="num">{{quote_cnt}}</td>
+      <td data-label="Due"><span class="due {{due.state}}">{{due.text}}</span><div class="small text-muted">{{due_text}}</div></td>
+      <td data-label="Status"><span class="tag {{statusTag}}">{{status}}</span></td>
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty">
+  <p>No RFQs here yet. Send one request to many suppliers and compare their quotes side by side.</p>
+  <a class="btn btn-primary" href="/rfqs/new">Request quotes</a>
+</div>
+{{/if}}

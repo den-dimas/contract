@@ -7,6 +7,7 @@
   </div>
   <div class="actions">
     <a class="btn btn-primary" href="/projects/{{project.id}}/compare">Compare suppliers</a>
+    <a class="btn btn-outline-primary" href="/rfqs/new?project={{project.id}}">Request quotes</a>
     <a class="btn btn-outline-secondary" href="/projects/{{project.id}}/edit">Edit</a>
     <form action="/projects/{{project.id}}/delete" method="POST" onsubmit="return confirm('Delete this project?')">
       <button class="btn btn-outline-danger">Delete</button>
@@ -18,7 +19,7 @@
 <div id="req-error" class="text-danger small mb-2" role="alert"></div>
 <div class="table-wrap">
 <table class="table table-stack align-middle">
-  <thead><tr><th>Category</th><th>Material</th><th style="width: 220px">Quantity</th><th>Unit</th><th></th></tr></thead>
+  <thead><tr><th>Category</th><th>Material</th><th class="col-w-220">Quantity</th><th>Unit</th><th></th></tr></thead>
   <tbody id="req-rows">
     {{#each requirements}}{{> requirementRow}}{{/each}}
   </tbody>

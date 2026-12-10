@@ -1,0 +1,27 @@
+<div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+  <span class="small text-muted">Quick select:</span>
+  {{#each pickModes}}<button type="button" class="btn btn-sm btn-outline-secondary" data-pick-quals="{{quals}}">{{label}}</button>{{/each}}
+</div>
+{{#if blockedCnt}}<div class="small text-muted mb-2">{{blockedCnt}} blocked supplier(s) carry these materials and are hidden.</div>{{/if}}
+{{#if suppliers.length}}
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th class="col-w-40"></th><th>Supplier</th><th>Qualification</th><th>Rating</th><th class="num">Delivered orders</th><th>Carries</th><th>Portal</th></tr></thead>
+  <tbody>
+    {{#each suppliers}}
+    <tr>
+      <td data-label="Invite"><input class="form-check-input" type="checkbox" name="supplier_id" value="{{id}}" data-qual="{{qualification}}" aria-label="Invite {{company_name}}" {{#if isChecked}}checked{{/if}}><input type="hidden" name="shown" value="{{id}}"></td>
+      <td data-label="Supplier" class="fw-semibold">{{company_name}}</td>
+      <td data-label="Qualification"><span class="qual qual-{{qualification}}">{{qual qualification}}</span></td>
+      <td data-label="Rating">{{> rfqStars}}</td>
+      <td data-label="Orders done" class="num">{{order_cnt}}</td>
+      <td data-label="Carries">{{carries}} of {{../materialCnt}} materials</td>
+      <td data-label="Portal">{{#if has_portal}}<span class="tag tag-ok">Has portal</span>{{else}}<span class="tag tag-off">No portal</span>{{/if}}</td>
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty">No active supplier lists these materials yet. Pick materials above or add shelf items to your suppliers.</div>
+{{/if}}
