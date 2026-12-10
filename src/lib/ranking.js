@@ -59,6 +59,7 @@ module.exports = {
   PRICE_WEIGHT,
   RATING_WEIGHT,
   NEUTRAL_RATING,
+  MAX_RATING,
   SORT_KEYS,
   SORT_RANK,
   rankOffers,

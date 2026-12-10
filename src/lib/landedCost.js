@@ -1,12 +1,4 @@
-const CENTS = 100;
-
-/**
- * Rounds a number to 2 decimals.
- * @param {number} value
- */
-function roundMoney(value) {
-  return Math.round((value + Number.EPSILON) * CENTS) / CENTS;
-}
+const { roundMoney } = require('./num');
 
 /**
  * Splits the landed cost into material, delivery, tax and total.
@@ -34,4 +26,4 @@ function landedCost(input) {
   return breakdown(input).total;
 }
 
-module.exports = { landedCost, breakdown, roundMoney };
+module.exports = { landedCost, breakdown };
