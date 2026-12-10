@@ -7,13 +7,23 @@
     <div class="collapse navbar-collapse" id="navMenu">
       <ul class="navbar-nav me-auto">
         {{#if user}}
+        {{#if (eq user.role 'supplier')}}
+        <li class="nav-item"><a class="nav-link {{#if (eq path '/portal')}}active{{/if}}" href="/portal">Overview</a></li>
+        <li class="nav-item"><a class="nav-link {{#if (startsWith path '/portal/catalog')}}active{{/if}}" href="/portal/catalog">My shelf</a></li>
+        <li class="nav-item"><a class="nav-link {{#if (startsWith path '/portal/rfqs')}}active{{/if}}" href="/portal/rfqs">RFQ inbox</a></li>
+        <li class="nav-item"><a class="nav-link {{#if (startsWith path '/portal/orders')}}active{{/if}}" href="/portal/orders">Orders</a></li>
+        {{else}}
         <li class="nav-item"><a class="nav-link {{#if (startsWith path '/dashboard')}}active{{/if}}" href="/dashboard">Dashboard</a></li>
-        <li class="nav-item"><a class="nav-link {{#if (startsWith path '/suppliers')}}active{{/if}}" href="/suppliers">Suppliers</a></li>
         <li class="nav-item"><a class="nav-link {{#if (startsWith path '/projects')}}active{{/if}}" href="/projects">Projects</a></li>
+        <li class="nav-item"><a class="nav-link {{#if (startsWith path '/rfqs')}}active{{/if}}" href="/rfqs">RFQs</a></li>
+        <li class="nav-item"><a class="nav-link {{#if (startsWith path '/suppliers')}}active{{/if}}" href="/suppliers">Suppliers</a></li>
+        <li class="nav-item"><a class="nav-link {{#if (startsWith path '/insights')}}active{{/if}}" href="/insights">Insights</a></li>
+        {{/if}}
         {{/if}}
       </ul>
       <div class="d-flex align-items-center gap-3 py-2 py-md-0">
         {{#if user}}
+        <a class="nav-bell" href="/notifications" aria-label="Notifications, {{unreadCount}} unread"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>{{#if unreadCount}}<span class="nav-badge">{{unreadCount}}</span>{{/if}}</a>
         <span class="nav-user"><strong>{{user.name}}</strong> / {{user.role}}</span>
         <form action="/logout" method="POST"><button class="btn btn-nav">Log out</button></form>
         {{else}}

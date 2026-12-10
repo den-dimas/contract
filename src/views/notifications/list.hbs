@@ -1,0 +1,21 @@
+{{> flash}}
+<div class="page-head">
+  <div><h1>Notifications</h1><div class="sub">Updates on RFQs, quotes, awards and deliveries</div></div>
+  {{#if items.length}}
+  <div class="actions">
+    <form action="/notifications/read-all" method="POST"><button class="btn btn-outline-secondary">Mark all as read</button></form>
+  </div>
+  {{/if}}
+</div>
+{{#if items.length}}
+<ul class="notice-list">
+  {{#each items}}
+  <li class="{{#unless read_at}}is-unread{{/unless}}">
+    <a href="/notifications/{{id}}">{{message}}</a>
+    <span class="small text-muted mono">{{date created_at}}</span>
+  </li>
+  {{/each}}
+</ul>
+{{else}}
+<div class="empty">No notifications yet. You will see new quotes, awards and deliveries here.</div>
+{{/if}}

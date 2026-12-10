@@ -1,9 +1,11 @@
 const FLASH_COOKIE = 'flash';
 const FLASH_MS = 10000;
+const NOT_FOUND_MESSAGE = 'This page does not exist.';
 
 /**
- * Adds res.locals.path, res.flash and res.page.
+ * Adds res.locals.path, res.flash, res.page and res.notFound.
  * res.page renders a full page, or only the page body for HTMX requests.
+ * res.notFound sends the 404 page with a message.
  */
 function pageHelpers(req, res, next) {
   res.locals.path = req.path;
@@ -17,6 +19,8 @@ function pageHelpers(req, res, next) {
     if (flash) res.clearCookie(FLASH_COOKIE);
     res.render(view, { ...data, flash, layout: isPartial ? false : 'main' });
   };
+
+  res.notFound = (message = NOT_FOUND_MESSAGE) => res.status(404).page('error', { title: 'Not found', message });
 
   next();
 }

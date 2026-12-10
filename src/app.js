@@ -3,7 +3,9 @@ const express = require('express');
 const { engine } = require('express-handlebars');
 const cookieParser = require('cookie-parser');
 const config = require('./config');
-const { loadUser, requireLogin } = require('./middleware/auth');
+const {
+  loadUser, requireLogin, requireStaff, requireSupplier,
+} = require('./middleware/auth');
 const { pageHelpers } = require('./middleware/page');
 const helpers = require('./views/helpers');
 
@@ -28,14 +30,21 @@ app.use(pageHelpers);
 app.use(loadUser);
 
 app.use('/', require('./routes/auth'));
+app.use('/join', require('./routes/join'));
 app.use(requireLogin);
+app.use('/notifications', require('./routes/notifications'));
+app.use('/portal', requireSupplier, require('./routes/portal'));
+app.use(requireStaff);
 app.use('/dashboard', require('./routes/dashboard'));
+app.use('/rfqs', require('./routes/rfqs'));
+app.use('/insights', require('./routes/insights'));
 app.use('/suppliers/import', require('./routes/import'));
+app.use('/suppliers/:id/portal-access', require('./routes/portalAccess'));
 app.use('/suppliers', require('./routes/suppliers'));
 app.use('/projects', require('./routes/projects'));
 
 app.use((req, res) => {
-  res.status(404).page('error', { title: 'Not found', message: 'This page does not exist.' });
+  res.notFound();
 });
 
 app.use((err, req, res, next) => {

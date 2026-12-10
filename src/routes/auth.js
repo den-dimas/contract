@@ -2,25 +2,30 @@ const express = require('express');
 const { query, withTransaction } = require('../db');
 const { hashPassword, verifyPassword } = require('../lib/password');
 const { cleanText } = require('../lib/parse');
-const { startSession, endSession } = require('../middleware/auth');
+const { startSession, endSession, homeOf } = require('../middleware/auth');
 
 const MIN_PASSWORD_LENGTH = 8;
+const MAX_COMPANY_LENGTH = 120;
+const MAX_NAME_LENGTH = 80;
+const MAX_EMAIL_LENGTH = 160;
 const DUPLICATE_KEY_CODE = 'ER_DUP_ENTRY';
 const BAD_LOGIN_MESSAGE = 'Email or password is wrong.';
 
 const router = express.Router();
 
-router.get('/', (req, res) => {
-  if (req.user) return res.redirect('/dashboard');
-  res.page('home');
-});
+function skipIfLoggedIn(req, res, next) {
+  if (req.user) return res.redirect(homeOf(req.user));
+  next();
+}
 
-router.get('/login', (req, res) => res.page('login', { title: 'Log in' }));
+router.get('/', skipIfLoggedIn, (req, res) => res.page('home'));
+
+router.get('/login', skipIfLoggedIn, (req, res) => res.page('login', { title: 'Log in' }));
 
 router.post('/login', async (req, res) => {
   const email = cleanText(req.body.email).toLowerCase();
   const rows = await query(
-    "SELECT id, password_hash FROM users WHERE email = ? AND seat_status = 'active'",
+    "SELECT id, password_hash, role FROM users WHERE email = ? AND seat_status = 'active'",
     [email],
   );
   const found = rows[0];
@@ -29,10 +34,10 @@ router.post('/login', async (req, res) => {
     return res.status(401).page('login', { title: 'Log in', email, error: BAD_LOGIN_MESSAGE });
   }
   startSession(res, found.id);
-  res.redirect('/dashboard');
+  res.redirect(homeOf(found));
 });
 
-router.get('/signup', (req, res) => res.page('signup', { title: 'Sign up' }));
+router.get('/signup', skipIfLoggedIn, (req, res) => res.page('signup', { title: 'Sign up' }));
 
 router.post('/signup', async (req, res) => {
   const form = {
@@ -44,6 +49,10 @@ router.post('/signup', async (req, res) => {
   const fail = (error) => res.status(400).page('signup', { title: 'Sign up', form, error });
 
   if (!form.companyName || !form.name || !form.email) return fail('Fill in every field.');
+  if (form.companyName.length > MAX_COMPANY_LENGTH || form.name.length > MAX_NAME_LENGTH
+    || form.email.length > MAX_EMAIL_LENGTH) {
+    return fail('Company, name or email is too long.');
+  }
   if (password.length < MIN_PASSWORD_LENGTH) {
     return fail(`Password needs at least ${MIN_PASSWORD_LENGTH} characters.`);
   }
