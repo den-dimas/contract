@@ -1,0 +1,199 @@
+{{> flash}}
+{{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/rfqs">RFQs</a> / {{rfq.title}}</div>
+    <h1>{{rfq.title}} <span class="tag {{rfq.statusTag}}">{{rfq.status}}</span></h1>
+    <div class="sub">
+      <a href="/projects/{{rfq.project_id}}">{{rfq.project}}</a>
+      - due {{rfq.due_text}} (<span class="due {{rfq.due.state}}">{{rfq.due.text}}</span>)
+      {{#if rfq.needed_by}}- needed on site by {{day rfq.needed_by}}{{/if}}
+    </div>
+  </div>
+  <div class="actions">
+    {{#if tab.hasQuotes}}<a class="btn btn-outline-secondary" href="/rfqs/{{rfq.id}}/bids.csv">Download CSV</a>{{/if}}
+    {{#if rfq.isOpen}}
+    <form action="/rfqs/{{rfq.id}}/cancel" method="POST" class="d-flex gap-2" data-msg="Cancel this RFQ? The invited suppliers will be told." onsubmit="return confirm(this.dataset.msg)">
+      <input class="form-control form-control-sm" name="reason" maxlength="120" placeholder="Reason (optional)" aria-label="Reason">
+      <button class="btn btn-outline-danger">Cancel RFQ</button>
+    </form>
+    {{/if}}
+  </div>
+</div>
+{{#if rfq.notes}}<p class="panel">{{rfq.notes}}</p>{{/if}}
+
+<ol class="steps">
+  {{#each steps}}
+  <li class="step {{state}}"><span class="step-title">{{title}}</span><span class="step-note">{{note}}</span></li>
+  {{/each}}
+</ol>
+
+<h2 class="section-title">Items</h2>
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th>Material</th><th class="num">Quantity</th></tr></thead>
+  <tbody>
+    {{#each items}}<tr><td data-label="Material" class="fw-semibold">{{material}}</td><td data-label="Quantity" class="num">{{quantity}} {{unit}}</td></tr>{{/each}}
+  </tbody>
+</table>
+</div>
+
+{{#if orders.length}}
+<h2 class="section-title">Orders created</h2>
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th>Material</th><th class="num">Quantity</th><th class="num">Total landed cost</th><th>Status</th></tr></thead>
+  <tbody>
+    {{#each orders}}
+    <tr>
+      <td data-label="Material">{{material}}</td>
+      <td data-label="Quantity" class="num">{{quantity}} {{unit}}</td>
+      <td data-label="Total" class="num">{{money total_landed_cost}}</td>
+      <td data-label="Status"><span class="tag tag-warn">{{status}}</span></td>
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+</div>
+<p><a class="btn btn-primary" href="/projects/{{rfq.project_id}}">Open the project to track delivery and rate</a></p>
+{{/if}}
+
+<h2 class="section-title">Invited suppliers</h2>
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th>Supplier</th><th>Qualification</th><th>Rating</th><th>Status</th><th>Viewed</th></tr></thead>
+  <tbody>
+    {{#each invites}}
+    <tr>
+      <td data-label="Supplier" class="fw-semibold">{{company_name}}{{#unless has_portal}} <span class="tag tag-off">No portal</span>{{/unless}}</td>
+      <td data-label="Qualification"><span class="qual qual-{{qualification}}">{{qual qualification}}</span></td>
+      <td data-label="Rating">{{> rfqStars}}</td>
+      <td data-label="Status"><span class="tag {{tagClass}}">{{status}}</span>{{#if decline_reason}}<div class="small text-muted">{{decline_reason}}</div>{{/if}}</td>
+      <td data-label="Viewed">{{#if viewed_text}}{{viewed_text}}{{else}}-{{/if}}</td>
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+</div>
+
+{{#if rfq.isOpen}}
+<div class="row g-3 mb-4">
+  <form class="panel col-md-6 mx-0" action="/rfqs/{{rfq.id}}/due" method="POST">
+    <label class="form-label fw-semibold" for="new-due">Extend the due date</label>
+    <div class="d-flex gap-2">
+      <input id="new-due" class="form-control" type="datetime-local" name="due_at" value="{{rfq.dueInput}}" required>
+      <button class="btn btn-outline-primary">Change</button>
+    </div>
+  </form>
+  {{#if addable.length}}
+  <form class="panel col-md-6 mx-0" action="/rfqs/{{rfq.id}}/invites" method="POST">
+    <label class="form-label fw-semibold" for="add-supplier">Invite more suppliers</label>
+    <div class="d-flex gap-2">
+      <select id="add-supplier" class="form-select" name="supplier_id" multiple size="3" required>
+        {{#each addable}}<option value="{{id}}">{{company_name}} ({{qual qualification}}{{#if rating}}, {{rating}} stars{{/if}})</option>{{/each}}
+      </select>
+      <button class="btn btn-outline-primary">Invite</button>
+    </div>
+  </form>
+  {{/if}}
+</div>
+{{/if}}
+
+<h2 class="section-title">Bid comparison</h2>
+{{#if tab.hasQuotes}}
+{{#if tab.savings}}<p class="small">Savings vs highest bid: <strong>{{money tab.savings.amount}}</strong> ({{tab.savings.percent}}%)</p>{{/if}}
+<p class="small text-muted d-md-none mb-2">Swipe sideways to see every supplier.</p>
+<div class="table-wrap">
+<table class="table bid-table align-middle min-w-640">
+  <thead>
+    <tr>
+      <th>Item</th>
+      {{#each tab.columns}}
+      <th class="num {{#if isWithdrawn}}text-muted{{/if}}">
+        {{name}}
+        {{#if isRecommended}}<div><span class="badge-recommended">Recommended</span></div>{{/if}}
+        {{#if isAwarded}}<div><span class="tag tag-ok">Winner</span></div>{{/if}}
+        {{#if isWithdrawn}}<div><span class="tag tag-off">Withdrawn</span></div>{{/if}}
+      </th>
+      {{/each}}
+    </tr>
+  </thead>
+  <tbody>
+    {{#each tab.rows}}
+    <tr>
+      <td class="fw-semibold">{{item.material}}<div class="small text-muted">{{item.quantity}} {{item.unit}}</div></td>
+      {{#each cells}}
+      <td class="num {{#if isBest}}best{{/if}}">{{#if hasPrice}}{{money unitPrice}}<div class="small text-muted">{{money lineTotal}}</div>{{else}}-{{/if}}</td>
+      {{/each}}
+    </tr>
+    {{/each}}
+  </tbody>
+  <tfoot>
+    <tr><th>Materials subtotal</th>{{#each tab.columns}}<td class="num">{{#if totals}}{{money totals.subtotal}}{{else}}-{{/if}}</td>{{/each}}</tr>
+    <tr><th>Delivery fee</th>{{#each tab.columns}}<td class="num">{{#if totals}}{{money totals.delivery}}{{else}}-{{/if}}</td>{{/each}}</tr>
+    <tr><th>Tax</th>{{#each tab.columns}}<td class="num">{{#if totals}}{{money totals.tax}}{{else}}-{{/if}}</td>{{/each}}</tr>
+    <tr><th>Total landed cost</th>{{#each tab.columns}}<td class="num fw-bold">{{#if totals}}{{money totals.total}}{{else}}-{{/if}}</td>{{/each}}</tr>
+    <tr><th>Lead time</th>{{#each tab.columns}}<td class="num">{{#if totals}}{{leadTimeDays}} days<div class="small">arrives {{arrival}}{{#if isLate}} <span class="tag tag-bad">Late</span>{{/if}}</div>{{else}}-{{/if}}</td>{{/each}}</tr>
+    <tr><th>Rating</th>{{#each tab.columns}}<td class="num">{{> rfqStars}}</td>{{/each}}</tr>
+    <tr><th>Qualification</th>{{#each tab.columns}}<td class="num"><span class="qual qual-{{qualification}}">{{qual qualification}}</span></td>{{/each}}</tr>
+    <tr><th>Valid until</th>{{#each tab.columns}}<td class="num">{{#if validUntil}}{{validUntil}}{{#if isExpired}} <span class="tag tag-bad">Expired</span>{{/if}}{{else}}-{{/if}}</td>{{/each}}</tr>
+    <tr><th>Revision</th>{{#each tab.columns}}<td class="num">{{revision}}{{#if isStaffEntry}}<div class="small text-muted">Entered by {{submitter}}</div>{{/if}}</td>{{/each}}</tr>
+    <tr><th>Score</th>{{#each tab.columns}}<td class="num">{{#if score}}{{score}}{{#if reason}}<div class="small">{{reason}}</div>{{/if}}{{else}}-{{/if}}</td>{{/each}}</tr>
+    {{#if canAward}}
+    <tr><th></th>
+      {{#each tab.columns}}
+      <td class="num">
+        {{#if (eq status 'submitted')}}
+        <form action="/rfqs/{{@root.rfq.id}}/award" method="POST" data-msg="Award this RFQ to {{name}}? This creates orders and cannot be undone." onsubmit="return confirm(this.dataset.msg)">
+          <input type="hidden" name="quote_id" value="{{id}}">
+          <input type="hidden" name="version_id" value="{{@root.rfq.version_id}}">
+          <button class="btn btn-sm btn-primary">Award</button>
+        </form>
+        {{/if}}
+      </td>
+      {{/each}}
+    </tr>
+    {{/if}}
+  </tfoot>
+</table>
+</div>
+{{else}}
+<div class="empty">No quotes yet. Quotes appear here as suppliers answer.</div>
+{{/if}}
+
+{{#if rfq.isOpen}}
+<h2 class="section-title">Enter a quote for a supplier</h2>
+<p class="small text-muted">Use this when a supplier gave the prices by phone or chat. It replaces an earlier quote from the same supplier.</p>
+<form class="panel" action="/rfqs/{{rfq.id}}/manual-quote" method="POST">
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <label class="form-label" for="mq-supplier">Supplier</label>
+      <select id="mq-supplier" class="form-select" name="supplier_id" required>
+        <option value="">Choose a supplier</option>
+        {{#each invites}}{{#unless (eq status 'declined')}}<option value="{{supplier_id}}" {{#if (eq supplier_id @root.manual.supplierId)}}selected{{/if}}>{{company_name}}</option>{{/unless}}{{/each}}
+      </select>
+    </div>
+  </div>
+  <div class="table-wrap">
+  <table class="table table-stack align-middle">
+    <thead><tr><th>Material</th><th class="num">Quantity</th><th class="col-w-200">Unit price</th></tr></thead>
+    <tbody>
+      {{#each items}}
+      <tr>
+        <td data-label="Material">{{material}}</td>
+        <td data-label="Quantity" class="num">{{quantity}} {{unit}}</td>
+        <td data-label="Unit price"><input class="form-control form-control-sm" type="number" name="price_{{id}}" value="{{lookup @root.manual.priceTexts id}}" min="0" step="0.01" aria-label="Unit price of {{material}}" required></td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-3"><label class="form-label">Delivery fee</label><input class="form-control" type="number" name="delivery_fee" value="{{manual.deliveryFee}}" min="0" step="0.01"></div>
+    <div class="col-md-3"><label class="form-label">Lead time (days)</label><input class="form-control" type="number" name="lead_time_days" value="{{manual.leadTimeDays}}" min="0" max="365" step="1" required></div>
+    <div class="col-md-3"><label class="form-label">Valid until</label><input class="form-control" type="date" name="valid_until" value="{{manual.validText}}"></div>
+    <div class="col-md-3"><label class="form-label">Note</label><input class="form-control" name="note" value="{{manual.note}}" maxlength="500"></div>
+  </div>
+  <button class="btn btn-primary">Save quote</button>
+</form>
+{{/if}}

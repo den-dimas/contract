@@ -3,11 +3,13 @@ const { query, withTransaction } = require('../db');
 const { parseAmount, parseId, cleanText } = require('../lib/parse');
 const { findProject } = require('../lib/projectAccess');
 const { breakdown, landedCost } = require('../lib/landedCost');
+const { toFraction, toPercent } = require('../lib/num');
+const { ORDER_STATUS, SUPPLIER_STATUS } = require('../lib/status');
+const { QUAL_BLOCKED } = require('../lib/qualification');
 const { rankOffers, sortOffers, SORT_KEYS, SORT_RANK } = require('../lib/ranking');
 
 const DUPLICATE_KEY_CODE = 'ER_DUP_ENTRY';
 const MISSING_REF_CODE = 'ER_NO_REFERENCED_ROW_2';
-const PERCENT = 100;
 const DEFAULT_TAX_PERCENT = 5;
 const MAX_TAX_PERCENT = 100;
 const TAX_DIGITS = 4;
@@ -16,20 +18,12 @@ const MAX_NAME = 120;
 const MAX_LOCATION = 160;
 const MAX_QUANTITY = 999999999999;
 const MAX_DISTANCE = 999999;
-const STATUS_PLACED = 'placed';
-const STATUS_DELIVERED = 'delivered';
 const FIRST_VERSION = 1;
 const ERROR_TARGET = '#req-error';
 const NOT_FOUND_MESSAGE = 'This project does not exist.';
 
 const router = express.Router();
 
-const notFound = (res, message = NOT_FOUND_MESSAGE) => (
-  res.status(404).page('error', { title: 'Not found', message })
-);
-
-const toFraction = (percent) => Number((percent / PERCENT).toFixed(TAX_DIGITS));
-const toPercent = (fraction) => Number((Number(fraction) * PERCENT).toFixed(PERCENT_DIGITS));
 const goTo = (res, id, message) => {
   if (message) res.flash(message);
   res.redirect(`/projects/${id}`);
@@ -89,11 +83,10 @@ const findRequirement = async (projectId, id) => {
 const listOrders = (projectId) => query(
   `SELECT o.id, o.project_id, o.quantity, o.total_landed_cost, o.status, o.version_id,
           s.company_name AS supplier, m.standard_name AS material, m.unit,
-          r.id AS rating_id, r.punctuality_score, r.quantity_score, r.comment
+          r.id AS rating_id, r.punctuality_score, r.quantity_score, r.quality_score, r.comment
    FROM orders o
    JOIN suppliers s ON s.id = o.supplier_id
-   JOIN supplier_catalogs c ON c.id = o.catalog_id
-   JOIN master_materials m ON m.id = c.material_id
+   JOIN master_materials m ON m.id = o.material_id
    LEFT JOIN ratings r ON r.order_id = o.id
    WHERE o.project_id = ? ORDER BY o.id DESC`,
   [projectId],
@@ -175,14 +168,14 @@ router.post('/', async (req, res) => {
   }
   const result = await query(
     'INSERT INTO projects (org_id, created_by_user_id, name, location, tax_rate) VALUES (?, ?, ?, ?, ?)',
-    [req.user.org_id, req.user.id, form.name, form.location, toFraction(form.tax_percent)],
+    [req.user.org_id, req.user.id, form.name, form.location, toFraction(form.tax_percent, TAX_DIGITS)],
   );
   goTo(res, result.insertId, 'Project created.');
 });
 
 router.get('/:id', async (req, res) => {
   const project = await findProject(parseId(req.params.id), req.user.org_id);
-  if (!project) return notFound(res);
+  if (!project) return res.notFound(NOT_FOUND_MESSAGE);
   const [requirements, orders, materialGroups] = await Promise.all([
     listRequirements(project.id),
     listOrders(project.id),
@@ -190,7 +183,7 @@ router.get('/:id', async (req, res) => {
   ]);
   res.page('projects/show', {
     title: project.name,
-    project: { ...project, tax_percent: toPercent(project.tax_rate) },
+    project: { ...project, tax_percent: toPercent(project.tax_rate, PERCENT_DIGITS) },
     requirements,
     orders,
     materialGroups,
@@ -199,11 +192,11 @@ router.get('/:id', async (req, res) => {
 
 router.get('/:id/edit', async (req, res) => {
   const project = await findProject(parseId(req.params.id), req.user.org_id);
-  if (!project) return notFound(res);
+  if (!project) return res.notFound(NOT_FOUND_MESSAGE);
   showProjectForm(res, {
     title: 'Edit project',
     action: `/projects/${project.id}/edit`,
-    form: { ...project, tax_percent: toPercent(project.tax_rate) },
+    form: { ...project, tax_percent: toPercent(project.tax_rate, PERCENT_DIGITS) },
     isEdit: true,
     projectId: project.id,
   });
@@ -211,7 +204,7 @@ router.get('/:id/edit', async (req, res) => {
 
 router.post('/:id/edit', async (req, res) => {
   const project = await findProject(parseId(req.params.id), req.user.org_id);
-  if (!project) return notFound(res);
+  if (!project) return res.notFound(NOT_FOUND_MESSAGE);
   const form = readProjectForm(req.body);
   const error = validateProject(form);
   if (error) {
@@ -226,14 +219,14 @@ router.post('/:id/edit', async (req, res) => {
   }
   await query(
     'UPDATE projects SET name = ?, location = ?, tax_rate = ? WHERE id = ? AND org_id = ?',
-    [form.name, form.location, toFraction(form.tax_percent), project.id, req.user.org_id],
+    [form.name, form.location, toFraction(form.tax_percent, TAX_DIGITS), project.id, req.user.org_id],
   );
   goTo(res, project.id, 'Project updated.');
 });
 
 router.post('/:id/delete', async (req, res) => {
   const project = await findProject(parseId(req.params.id), req.user.org_id);
-  if (!project) return notFound(res);
+  if (!project) return res.notFound(NOT_FOUND_MESSAGE);
   const [{ cnt }] = await query('SELECT COUNT(*) AS cnt FROM orders WHERE project_id = ?', [project.id]);
   if (cnt > 0) return goTo(res, project.id, 'This project has orders, so it cannot be deleted.');
   await query('DELETE FROM projects WHERE id = ? AND org_id = ?', [project.id, req.user.org_id]);
@@ -243,7 +236,7 @@ router.post('/:id/delete', async (req, res) => {
 
 router.post('/:id/requirements', async (req, res) => {
   const project = await findProject(parseId(req.params.id), req.user.org_id);
-  if (!project) return notFound(res);
+  if (!project) return res.notFound(NOT_FOUND_MESSAGE);
   const materialId = parseId(req.body.material_id);
   const quantity = parseAmount(req.body.quantity);
   if (!materialId || !quantity || quantity > MAX_QUANTITY) {
@@ -267,7 +260,7 @@ router.post('/:id/requirements', async (req, res) => {
 
 router.post('/:id/requirements/:reqId', async (req, res) => {
   const project = await findProject(parseId(req.params.id), req.user.org_id);
-  if (!project) return notFound(res);
+  if (!project) return res.notFound(NOT_FOUND_MESSAGE);
   const quantity = parseAmount(req.body.quantity);
   if (!quantity || quantity > MAX_QUANTITY) {
     return sendRequirementError(res, 'Quantity must be above zero.');
@@ -277,20 +270,20 @@ router.post('/:id/requirements/:reqId', async (req, res) => {
     'UPDATE project_requirements SET required_quantity = ? WHERE id = ? AND project_id = ?',
     [quantity, reqId, project.id],
   );
-  if (result.affectedRows === 0) return notFound(res, 'This requirement does not exist.');
+  if (result.affectedRows === 0) return res.notFound('This requirement does not exist.');
   renderRow(res, await findRequirement(project.id, reqId));
 });
 
 router.delete('/:id/requirements/:reqId', async (req, res) => {
   const project = await findProject(parseId(req.params.id), req.user.org_id);
-  if (!project) return notFound(res);
+  if (!project) return res.notFound(NOT_FOUND_MESSAGE);
   await query('DELETE FROM project_requirements WHERE id = ? AND project_id = ?', [parseId(req.params.reqId), project.id]);
   res.send('');
 });
 
 router.get('/:id/compare', async (req, res) => {
   const project = await findProject(parseId(req.params.id), req.user.org_id);
-  if (!project) return notFound(res);
+  if (!project) return res.notFound(NOT_FOUND_MESSAGE);
   const sort = readSort(req.query.sort);
   const sections = await buildSections(project, req.user.org_id, sort);
   res.page('projects/compare', { title: `Compare suppliers for ${project.name}`, project, sort, sections });
@@ -298,7 +291,7 @@ router.get('/:id/compare', async (req, res) => {
 
 router.post('/:id/distances', async (req, res) => {
   const project = await findProject(parseId(req.params.id), req.user.org_id);
-  if (!project) return notFound(res);
+  if (!project) return res.notFound(NOT_FOUND_MESSAGE);
   const supplierId = parseId(req.body.supplier_id);
   const distance = parseAmount(req.body.distance_km);
   const sort = readSort(req.body.sort);
@@ -332,8 +325,9 @@ function placeOrder({ project, catalogId, orgId, userId }) {
     const [catalogs] = await conn.execute(
       `SELECT c.id, c.supplier_id, c.material_id, c.unit_price, c.capacity, c.delivery_rate_km
        FROM supplier_catalogs c JOIN suppliers s ON s.id = c.supplier_id
-       WHERE c.id = ? AND s.org_id = ? AND s.status = 'active' FOR UPDATE`,
-      [catalogId, orgId],
+       WHERE c.id = ? AND s.org_id = ? AND s.status = ? AND s.qualification <> ?
+         AND c.is_listed = TRUE FOR UPDATE`,
+      [catalogId, orgId, SUPPLIER_STATUS.ACTIVE, QUAL_BLOCKED],
     );
     const catalog = catalogs[0];
     if (!catalog) return { error: 'This supplier offer is not available.' };
@@ -344,8 +338,7 @@ function placeOrder({ project, catalogId, orgId, userId }) {
     );
     if (!requirements[0]) return { error: 'This project does not need that material.' };
     const [existing] = await conn.execute(
-      `SELECT o.id FROM orders o JOIN supplier_catalogs c ON c.id = o.catalog_id
-       WHERE o.project_id = ? AND c.material_id = ? LIMIT 1`,
+      'SELECT id FROM orders WHERE project_id = ? AND material_id = ? LIMIT 1',
       [project.id, catalog.material_id],
     );
     if (existing.length > 0) return { error: 'This material is already ordered for this project.' };
@@ -366,9 +359,9 @@ function placeOrder({ project, catalogId, orgId, userId }) {
       taxRate: Number(project.tax_rate),
     });
     const [inserted] = await conn.execute(
-      `INSERT INTO orders (project_id, supplier_id, catalog_id, placed_by_user_id, quantity, total_landed_cost, status, version_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [project.id, catalog.supplier_id, catalog.id, userId, quantity, total, STATUS_PLACED, FIRST_VERSION],
+      `INSERT INTO orders (project_id, supplier_id, material_id, catalog_id, placed_by_user_id, quantity, total_landed_cost, status, version_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [project.id, catalog.supplier_id, catalog.material_id, catalog.id, userId, quantity, total, ORDER_STATUS.PLACED, FIRST_VERSION],
     );
     await conn.execute('UPDATE supplier_catalogs SET capacity = capacity - ? WHERE id = ?', [quantity, catalog.id]);
     return { orderId: inserted.insertId };
@@ -377,7 +370,7 @@ function placeOrder({ project, catalogId, orgId, userId }) {
 
 router.post('/:id/orders', async (req, res) => {
   const project = await findProject(parseId(req.params.id), req.user.org_id);
-  if (!project) return notFound(res);
+  if (!project) return res.notFound(NOT_FOUND_MESSAGE);
   const catalogId = parseId(req.body.catalog_id);
   if (!catalogId) return goTo(res, project.id, 'Pick a supplier offer to order.');
   const result = await placeOrder({ project, catalogId, orgId: req.user.org_id, userId: req.user.id });
@@ -386,14 +379,14 @@ router.post('/:id/orders', async (req, res) => {
 
 router.post('/:id/orders/:orderId/deliver', async (req, res) => {
   const project = await findProject(parseId(req.params.id), req.user.org_id);
-  if (!project) return notFound(res);
+  if (!project) return res.notFound(NOT_FOUND_MESSAGE);
   const orderId = parseId(req.params.orderId);
   const versionId = parseId(req.body.version_id);
-  if (!orderId || !versionId) return notFound(res, 'This order does not exist.');
+  if (!orderId || !versionId) return res.notFound('This order does not exist.');
   const result = await query(
     `UPDATE orders SET status = ?, version_id = version_id + 1
      WHERE id = ? AND project_id = ? AND version_id = ? AND status = ?`,
-    [STATUS_DELIVERED, orderId, project.id, versionId, STATUS_PLACED],
+    [ORDER_STATUS.DELIVERED, orderId, project.id, versionId, ORDER_STATUS.PLACED],
   );
   const message = result.affectedRows === 0
     ? 'This order was changed by someone else. Refresh the page and try again.'

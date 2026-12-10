@@ -26,11 +26,10 @@ async function findOrder(projectId, orderId) {
   const rows = await query(
     `SELECT o.id, o.project_id, o.quantity, o.total_landed_cost, o.status, o.version_id,
             s.company_name AS supplier, m.standard_name AS material,
-            r.id AS rating_id, r.punctuality_score, r.quantity_score, r.comment
+            r.id AS rating_id, r.punctuality_score, r.quantity_score, r.quality_score, r.comment
      FROM orders o
      JOIN suppliers s ON s.id = o.supplier_id
-     JOIN supplier_catalogs c ON c.id = o.catalog_id
-     JOIN master_materials m ON m.id = c.material_id
+     JOIN master_materials m ON m.id = o.material_id
      LEFT JOIN ratings r ON r.order_id = o.id
      WHERE o.id = ? AND o.project_id = ?`,
     [orderId, projectId],
