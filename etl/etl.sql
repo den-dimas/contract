@@ -279,6 +279,12 @@ JOIN categories c ON c.name = CASE
   ELSE 'Method'
 END;
 
+-- Purpose: labor and equipment rental are services, not goods, so suppliers list them on the services shelf.
+UPDATE master_materials m
+JOIN categories c ON c.id = m.category_id
+SET m.kind = 'service'
+WHERE c.name IN ('Man', 'Machine');
+
 -- Purpose: load the cleaned companies as suppliers. The company id is kept as license_no so transactions can find their supplier.
 INSERT INTO suppliers (org_id, company_name, license_no, trade_name, phone, email, address, description)
 SELECT @org_id, name, company_id, trade_name, phone, email, address, description
