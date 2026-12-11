@@ -1,0 +1,40 @@
+{{> flash}}
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/portal">Overview</a> / RFQ inbox</div>
+    <h1>RFQ inbox</h1>
+    <div class="sub">Request for quote (RFQ): a contractor asks you for a price.</div>
+  </div>
+</div>
+<div class="sort-tabs mb-3">
+  <a href="/portal/rfqs?tab=needs" class="{{#if (eq tab 'needs')}}active{{/if}}">Needs reply ({{counts.needs}})</a>
+  <a href="/portal/rfqs?tab=quoted" class="{{#if (eq tab 'quoted')}}active{{/if}}">Quoted ({{counts.quoted}})</a>
+  <a href="/portal/rfqs?tab=closed" class="{{#if (eq tab 'closed')}}active{{/if}}">Closed ({{counts.closed}})</a>
+</div>
+{{#if rows.length}}
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th>RFQ</th><th>Project</th><th>Due</th><th>Needed by</th><th>Status</th><th></th></tr></thead>
+  <tbody>{{#each rows}}
+    <tr>
+      <td data-label="RFQ">{{title}}</td>
+      <td data-label="Project">{{project_name}}<div class="text-muted small">{{location}}</div></td>
+      <td data-label="Due">{{date due_at}} <span class="due {{due.state}}">{{due.text}}</span></td>
+      <td data-label="Needed by">{{#if needed_by}}{{day needed_by}}{{else}}-{{/if}}</td>
+      <td data-label="Status">
+        {{#if (eq outcome 'won')}}<span class="tag tag-ok">You won</span>
+        {{else if (eq outcome 'lost')}}<span class="tag tag-off">Not selected</span>
+        {{else if (eq outcome 'cancelled')}}<span class="tag tag-off">Cancelled</span>
+        {{else if (eq invite_status 'declined')}}<span class="tag tag-off">Declined</span>
+        {{else if (eq invite_status 'quoted')}}<span class="tag tag-ok">Quote sent</span>
+        {{else if (eq invite_status 'viewed')}}<span class="tag tag-warn">Opened</span>
+        {{else}}<span class="tag tag-info">New</span>{{/if}}
+      </td>
+      <td class="text-end cell-end"><a class="btn btn-outline-primary btn-sm" href="/portal/rfqs/{{id}}">Open</a></td>
+    </tr>{{/each}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty">Nothing here.</div>
+{{/if}}
