@@ -4,21 +4,23 @@
 </div>
 {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
 <form action="/projects/{{project.id}}/orders/{{order.id}}/rating{{#if action}}/{{action}}{{/if}}" method="POST" class="form-sheet">
-  <div class="mb-3">
-    <label class="form-label">On time delivery (1 to 5)</label>
-    <select class="form-select" name="punctuality_score" required>
-      <option value="">Choose</option>
-      {{#each scores}}<option value="{{this}}" {{#if (eq this @root.form.punctuality_score)}}selected{{/if}}>{{this}}</option>{{/each}}
-    </select>
+  {{#each criteria}}
+  <fieldset class="mb-4">
+    <legend class="form-label">{{label}}</legend>
+    <div class="stars-input">
+      {{#each options}}
+      <input type="radio" name="{{../name}}" id="{{../name}}-{{score}}" value="{{score}}" {{#if isChecked}}checked{{/if}} required>
+      <label for="{{../name}}-{{score}}" title="{{score}} out of 5"><span class="visually-hidden">{{score}} out of 5</span></label>
+      {{/each}}
+    </div>
+    <div class="small text-muted">1 star: {{low}}. 5 stars: {{high}}.</div>
+  </fieldset>
+  {{/each}}
+  <div class="mb-4">
+    <label class="form-label" for="comment">Comment (optional)</label>
+    <textarea class="form-control" id="comment" name="comment" maxlength="{{maxComment}}" rows="3" oninput="document.getElementById('comment-count').textContent = this.value.length">{{form.comment}}</textarea>
+    <div class="small text-muted"><span id="comment-count">{{#if form.comment}}{{form.comment.length}}{{else}}0{{/if}}</span> / {{maxComment}}</div>
   </div>
-  <div class="mb-3">
-    <label class="form-label">Correct quantity (1 to 5)</label>
-    <select class="form-select" name="quantity_score" required>
-      <option value="">Choose</option>
-      {{#each scores}}<option value="{{this}}" {{#if (eq this @root.form.quantity_score)}}selected{{/if}}>{{this}}</option>{{/each}}
-    </select>
-  </div>
-  <div class="mb-4"><label class="form-label">Comment (optional)</label><textarea class="form-control" name="comment" maxlength="500" rows="3">{{form.comment}}</textarea></div>
   <button class="btn btn-primary">Save rating</button>
   <a class="btn btn-link text-decoration-none" href="/projects/{{project.id}}">Cancel</a>
 </form>

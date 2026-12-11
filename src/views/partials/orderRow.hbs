@@ -10,7 +10,9 @@
   <td data-label="Rating" class="cell-end">
     {{#if rating_id}}
     <div>
-      <div>On time {{stars punctuality_score}} / Quantity {{stars quantity_score}}</div>
+      <div class="small">On time <span class="stars" style="--rating: {{punctuality_score}}" aria-label="{{punctuality_score}} out of 5"></span></div>
+      <div class="small">Quantity <span class="stars" style="--rating: {{quantity_score}}" aria-label="{{quantity_score}} out of 5"></span></div>
+      <div class="small">Quality <span class="stars" style="--rating: {{quality_score}}" aria-label="{{quality_score}} out of 5"></span></div>
       {{#if comment}}<div class="small text-muted">{{comment}}</div>{{/if}}
       <a href="/projects/{{project_id}}/orders/{{id}}/rating/edit">Edit</a>
       <form class="d-inline" action="/projects/{{project_id}}/orders/{{id}}/rating/delete" method="POST" onsubmit="return confirm('Delete this rating?')">
