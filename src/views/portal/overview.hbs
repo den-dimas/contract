@@ -1,0 +1,89 @@
+{{> flash}}
+<div class="page-head">
+  <div>
+    <div class="crumb">Supplier portal</div>
+    <h1>{{supplier.company_name}}</h1>
+    <div class="sub">Your shelf, your RFQs and your orders in one place.</div>
+  </div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="/portal/profile">Company profile</a></div>
+</div>
+
+{{#unless shelfCnt}}
+<div class="panel">
+  <h2 class="section-title">Get started</h2>
+  <ol class="steps">
+    <li class="step is-current"><div class="step-title">1. Put your goods and services on the shelf</div><div class="step-note"><a href="/portal/catalog">Open my shelf</a> and add what you sell with a price.</div></li>
+    <li class="step"><div class="step-title">2. Answer RFQs</div><div class="step-note">Contractors send you requests for quotes. Reply before the due time.</div></li>
+    <li class="step"><div class="step-title">3. Deliver and get rated</div><div class="step-note">Good ratings help you win more work.</div></li>
+  </ol>
+</div>
+{{/unless}}
+
+<div class="kpi-grid">
+  <div class="kpi {{#if waitingCnt}}is-warn{{/if}}"><div class="kpi-label">Waiting for your reply</div><div class="kpi-value" data-count="{{waitingCnt}}">{{waitingCnt}}</div><div class="kpi-note"><a href="/portal/rfqs">Open RFQ inbox</a></div></div>
+  <div class="kpi"><div class="kpi-label">Quotes sent</div><div class="kpi-value" data-count="{{sentCnt}}">{{sentCnt}}</div></div>
+  <div class="kpi"><div class="kpi-label">Win rate</div><div class="kpi-value">{{#if winRate}}{{percent winRate}}{{else}}-{{/if}}</div><div class="kpi-note">Won out of decided quotes</div></div>
+  <div class="kpi"><div class="kpi-label">Average rating</div><div class="kpi-value">{{#if rating}}{{stars rating.avg_score}}{{else}}-{{/if}}</div><div class="kpi-note">{{#if rating}}<span class="stars" style="--rating: {{rating.avg_score}}" aria-label="{{stars rating.avg_score}} out of 5"></span> {{rating.rating_cnt}} rating(s){{else}}No ratings yet{{/if}}</div></div>
+  <div class="kpi"><div class="kpi-label">Items on the shelf</div><div class="kpi-value" data-count="{{shelfCnt}}">{{shelfCnt}}</div><div class="kpi-note"><a href="/portal/catalog">Open my shelf</a></div></div>
+</div>
+
+<h2 class="section-title">RFQs closing soon</h2>
+{{#if closing.length}}
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th>RFQ</th><th>Project</th><th>Due</th><th></th></tr></thead>
+  <tbody>{{#each closing}}
+    <tr>
+      <td data-label="RFQ">{{title}}</td>
+      <td data-label="Project">{{project_name}}</td>
+      <td data-label="Due">{{date due_at}} <span class="due {{due.state}}">{{due.text}}</span></td>
+      <td class="text-end cell-end"><a class="btn btn-primary btn-sm" href="/portal/rfqs/{{id}}">{{#if (eq invite_status 'viewed')}}Reply{{else}}Open{{/if}}</a></td>
+    </tr>{{/each}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty">No RFQs are waiting for you.</div>
+{{/if}}
+
+<h2 class="section-title">Recent orders</h2>
+{{#if orders.length}}
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th>Project</th><th>Item</th><th class="num">Quantity</th><th class="num">Total</th><th>Status</th></tr></thead>
+  <tbody>{{#each orders}}
+    <tr>
+      <td data-label="Project">{{project_name}}</td>
+      <td data-label="Item">{{standard_name}}</td>
+      <td data-label="Quantity" class="num">{{quantity}} {{unit}}</td>
+      <td data-label="Total" class="num">{{money total_landed_cost}}</td>
+      <td data-label="Status"><span class="tag {{#if (eq status 'delivered')}}tag-ok{{else}}tag-info{{/if}}">{{status}}</span></td>
+    </tr>{{/each}}
+  </tbody>
+</table>
+</div>
+<p><a href="/portal/orders">See all orders</a></p>
+{{else}}
+<div class="empty">No orders yet.</div>
+{{/if}}
+
+<h2 class="section-title">Latest ratings</h2>
+{{#if ratings.length}}
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th>Project</th><th>Item</th><th class="num">On time</th><th class="num">Quantity</th><th class="num">Quality</th><th>Comment</th></tr></thead>
+  <tbody>{{#each ratings}}
+    <tr>
+      <td data-label="Project">{{project_name}}</td>
+      <td data-label="Item">{{standard_name}}</td>
+      <td data-label="On time" class="num"><span class="stars" style="--rating: {{punctuality_score}}" aria-label="{{punctuality_score}} out of 5"></span></td>
+      <td data-label="Quantity" class="num"><span class="stars" style="--rating: {{quantity_score}}" aria-label="{{quantity_score}} out of 5"></span></td>
+      <td data-label="Quality" class="num"><span class="stars" style="--rating: {{quality_score}}" aria-label="{{quality_score}} out of 5"></span></td>
+      <td data-label="Comment">{{comment}}</td>
+    </tr>{{/each}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty">No ratings yet. They show up after a delivery.</div>
+{{/if}}

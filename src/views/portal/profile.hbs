@@ -1,0 +1,20 @@
+{{> flash}}
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/portal">Overview</a> / Company profile</div>
+    <h1>Company profile</h1>
+    <div class="sub">{{supplier.company_name}}{{#if supplier.license_no}} / License {{supplier.license_no}}{{/if}}</div>
+  </div>
+</div>
+{{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+<form method="POST" action="/portal/profile" class="panel">
+  <p class="text-muted small">Company name and license are set by the contractor. Ask them if these need a change.</p>
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label" for="trade_name">Trade name</label><input class="form-control" id="trade_name" name="trade_name" value="{{form.trade_name}}" maxlength="120"></div>
+    <div class="col-md-6"><label class="form-label" for="phone">Phone</label><input class="form-control" id="phone" name="phone" value="{{form.phone}}" maxlength="40"></div>
+    <div class="col-md-6"><label class="form-label" for="email">Email</label><input class="form-control" id="email" type="email" name="email" value="{{form.email}}" maxlength="160"></div>
+    <div class="col-md-6"><label class="form-label" for="address">Address</label><input class="form-control" id="address" name="address" value="{{form.address}}" maxlength="200"></div>
+    <div class="col-12"><label class="form-label" for="description">What you do</label><input class="form-control" id="description" name="description" value="{{form.description}}" maxlength="200"></div>
+  </div>
+  <button class="btn btn-primary mt-3">Save</button>
+</form>

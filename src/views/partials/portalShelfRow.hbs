@@ -1,0 +1,19 @@
+<tr id="shelf-{{id}}">
+  <td data-label="Item"><span class="fw-semibold">{{standard_name}}</span> <span class="text-muted small">per {{unit}}</span>
+    {{#if error}}<div class="text-danger small">{{error}}</div>{{/if}}
+    {{#if saved}}<div class="text-success small">Saved.</div>{{/if}}
+    <div class="text-muted small">Updated {{date updated_at}}</div>
+  </td>
+  <td data-label="Price"><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="unitPrice" value="{{unit_price}}" aria-label="Price"></td>
+  <td data-label="Capacity"><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="capacity" value="{{capacity}}" aria-label="Capacity"></td>
+  <td data-label="Rate per km"><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="deliveryRateKm" value="{{delivery_rate_km}}" aria-label="Delivery rate per km"></td>
+  <td data-label="Lead days"><input class="form-control form-control-sm" type="number" step="1" min="0" max="365" name="leadTimeDays" value="{{lead_time_days}}" aria-label="Lead time in days"></td>
+  <td data-label="Min order"><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="minOrderQty" value="{{min_order_qty}}" aria-label="Minimum order"></td>
+  <td data-label="Note"><input class="form-control form-control-sm" name="note" value="{{note}}" maxlength="200" aria-label="Note"></td>
+  <td data-label="Status"><span class="tag {{#if is_listed}}tag-ok{{else}}tag-off{{/if}}">{{#if is_listed}}Listed{{else}}Hidden{{/if}}</span></td>
+  <td class="text-end text-nowrap cell-end">
+    <button class="btn btn-outline-primary btn-sm" hx-post="/portal/catalog/{{id}}" hx-include="closest tr" hx-target="#shelf-{{id}}" hx-swap="outerHTML">Save</button>
+    <button class="btn btn-outline-secondary btn-sm" hx-post="/portal/catalog/{{id}}/toggle" hx-target="#shelf-{{id}}" hx-swap="outerHTML">{{#if is_listed}}Hide{{else}}Show{{/if}}</button>
+    <button class="btn btn-outline-danger btn-sm" hx-post="/portal/catalog/{{id}}/delete" hx-confirm="Remove this item from your shelf?" hx-target="#shelf-{{id}}" hx-swap="outerHTML">Remove</button>
+  </td>
+</tr>

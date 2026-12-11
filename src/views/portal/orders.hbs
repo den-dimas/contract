@@ -1,0 +1,25 @@
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/portal">Overview</a> / Orders</div>
+    <h1>Orders</h1>
+  </div>
+</div>
+{{#if orders.length}}
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th>Project</th><th>Item</th><th class="num">Quantity</th><th class="num">Total</th><th>Status</th><th>Rating</th></tr></thead>
+  <tbody>{{#each orders}}
+    <tr>
+      <td data-label="Project">{{project_name}}<div class="text-muted small">{{location}}</div></td>
+      <td data-label="Item">{{standard_name}}</td>
+      <td data-label="Quantity" class="num">{{quantity}} {{unit}}</td>
+      <td data-label="Total" class="num">{{money total_landed_cost}}</td>
+      <td data-label="Status"><span class="tag {{#if (eq status 'delivered')}}tag-ok{{else}}tag-info{{/if}}">{{status}}</span></td>
+      <td data-label="Rating">{{#if punctuality_score}}<div>On time <span class="stars" style="--rating: {{punctuality_score}}" aria-label="{{punctuality_score}} out of 5"></span></div><div>Quantity <span class="stars" style="--rating: {{quantity_score}}" aria-label="{{quantity_score}} out of 5"></span></div><div>Quality <span class="stars" style="--rating: {{quality_score}}" aria-label="{{quality_score}} out of 5"></span></div>{{#if comment}}<div class="text-muted small">{{comment}}</div>{{/if}}{{else}}Not rated yet{{/if}}</td>
+    </tr>{{/each}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty">No orders yet.</div>
+{{/if}}
