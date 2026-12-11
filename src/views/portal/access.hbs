@@ -1,0 +1,31 @@
+<div class="panel" id="portal-access">
+  <h2 class="section-title">Supplier portal access</h2>
+  {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+  {{#if notice}}<div class="alert alert-info" role="status">{{notice}}</div>{{/if}}
+  {{#if accounts.length}}
+  <p class="mb-2">These people can log in for this supplier.</p>
+  <ul class="mb-3">{{#each accounts}}<li>{{name}} ({{email}})</li>{{/each}}</ul>
+  {{else}}
+  <p class="mb-3">No one from this supplier has an account yet.</p>
+  {{/if}}
+  {{#if link}}
+  <div class="alert alert-success" role="status">
+    <p class="mb-2">Link ready. Copy it now. It is shown only once and works for {{inviteDays}} days. Send it to the supplier by email or LINE.</p>
+    <div class="input-group">
+      <input class="form-control" id="invite-link" value="{{link}}" readonly aria-label="Invite link">
+      <button class="btn btn-outline-secondary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('invite-link').value); this.textContent = 'Copied'">Copy</button>
+    </div>
+  </div>
+  {{/if}}
+  {{#if pendingCnt}}<p class="text-muted small">{{pendingCnt}} unused link(s) still open.</p>{{/if}}
+  <div class="d-flex gap-2">
+    {{#if supplier.canInvite}}
+    <button class="btn btn-primary btn-sm" hx-post="/suppliers/{{supplier.id}}/portal-access/invite" hx-target="#portal-access" hx-swap="outerHTML">Create invite link</button>
+    {{else}}
+    <span class="text-muted small">Blocked or inactive suppliers cannot get an invite link.</span>
+    {{/if}}
+    {{#if pendingCnt}}
+    <button class="btn btn-outline-danger btn-sm" hx-post="/suppliers/{{supplier.id}}/portal-access/revoke" hx-target="#portal-access" hx-swap="outerHTML" hx-confirm="Cancel all unused links?">Cancel unused links</button>
+    {{/if}}
+  </div>
+</div>
