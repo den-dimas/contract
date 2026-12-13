@@ -10,6 +10,7 @@ services:
       - dbStorage:/var/lib/mysql
       - ./sql/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
       - ./sql/seed.sql:/docker-entrypoint-initdb.d/2-seed.sql:ro
+      - ./sql/demo.sql:/docker-entrypoint-initdb.d/3-demo.sql:ro
 
 volumes:
   dbStorage:
