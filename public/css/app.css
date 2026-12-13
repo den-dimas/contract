@@ -595,7 +595,8 @@ th.num {
   white-space: nowrap;
 }
 
-.table > tbody td {
+.table > tbody td,
+.table > tfoot > tr > * {
   padding: 0.8rem 0.9rem;
   border-bottom: 1px solid var(--rule);
   background: transparent;
@@ -828,6 +829,7 @@ th.num {
 .kpi.is-warn { border-left-color: var(--accent); }
 .kpi.is-ok { border-left-color: var(--ok); }
 .kpi.is-bad { border-left-color: var(--bad); }
+.kpi.is-wide { grid-column: span 2; }
 
 .kpi-label {
   font-family: var(--font-mono);

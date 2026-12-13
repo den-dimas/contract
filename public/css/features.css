@@ -1,6 +1,7 @@
 @media (max-width: 767.98px) {
   .bid-table > thead > tr > th:first-child,
-  .bid-table > tbody > tr > td:first-child {
+  .bid-table > tbody > tr > td:first-child,
+  .bid-table > tfoot > tr > th:first-child {
     position: sticky;
     left: 0;
     z-index: 1;
@@ -18,3 +19,5 @@
 .col-w-220 { width: 220px; }
 .input-w-90 { width: 90px; }
 .min-w-640 { min-width: 640px; }
+.shelf-table input[name="unitPrice"],
+.shelf-table input[name="note"] { min-width: 6rem; }

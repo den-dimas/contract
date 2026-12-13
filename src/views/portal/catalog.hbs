@@ -11,7 +11,7 @@
 <h2 class="section-title">Goods</h2>
 {{#if goods.length}}
 <div class="table-wrap">
-<table class="table table-stack align-middle">
+<table class="table table-stack align-middle shelf-table">
   <thead><tr><th>Item</th><th>Price</th><th>Capacity</th><th>Rate per km</th><th>Lead days</th><th>Min order</th><th>Note</th><th>Status</th><th></th></tr></thead>
   <tbody>{{#each goods}}{{> portalShelfRow}}{{/each}}</tbody>
 </table>
@@ -23,7 +23,7 @@
 <h2 class="section-title">Services</h2>
 {{#if services.length}}
 <div class="table-wrap">
-<table class="table table-stack align-middle">
+<table class="table table-stack align-middle shelf-table">
   <thead><tr><th>Item</th><th>Price</th><th>Capacity</th><th>Rate per km</th><th>Lead days</th><th>Min order</th><th>Note</th><th>Status</th><th></th></tr></thead>
   <tbody>{{#each services}}{{> portalShelfRow}}{{/each}}</tbody>
 </table>

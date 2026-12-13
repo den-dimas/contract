@@ -23,7 +23,7 @@
   <div class="kpi {{#if kpis.quotes}}is-warn{{/if}}"><div class="kpi-label">Quotes waiting for a decision</div><div class="kpi-value" data-count="{{kpis.quotes}}">{{kpis.quotes}}</div></div>
   <div class="kpi"><div class="kpi-label">Orders in transit</div><div class="kpi-value" data-count="{{kpis.transit}}">{{kpis.transit}}</div></div>
   <div class="kpi {{#if kpis.toRate}}is-warn{{/if}}"><div class="kpi-label">Deliveries to rate</div><div class="kpi-value" data-count="{{kpis.toRate}}">{{kpis.toRate}}</div></div>
-  <div class="kpi"><div class="kpi-label">Committed this month</div><div class="kpi-value">{{money kpis.spend}}</div></div>
+  <div class="kpi is-wide"><div class="kpi-label">Committed this month</div><div class="kpi-value">{{money kpis.spend}}</div></div>
 </div>
 
 <h2 class="section-title">Needs your attention</h2>

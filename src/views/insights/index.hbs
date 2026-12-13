@@ -63,7 +63,7 @@
   <div class="kpi"><div class="kpi-label">RFQs run</div><div class="kpi-value">{{rfq.rfqCnt}}</div></div>
   <div class="kpi"><div class="kpi-label">Average quotes per RFQ</div><div class="kpi-value">{{rfq.avgQuotes}}</div></div>
   <div class="kpi"><div class="kpi-label">Days from RFQ to award</div><div class="kpi-value">{{#if rfq.avgDays}}{{rfq.avgDays}}{{else}}-{{/if}}</div></div>
-  <div class="kpi is-ok"><div class="kpi-label">Total savings</div><div class="kpi-value">{{money rfq.savings}}</div><div class="kpi-note">For each awarded RFQ, the highest bid minus the bid you accepted</div></div>
+  <div class="kpi is-ok is-wide"><div class="kpi-label">Total savings</div><div class="kpi-value">{{money rfq.savings}}</div><div class="kpi-note">For each awarded RFQ, the highest bid minus the bid you accepted</div></div>
 </div>
 {{else}}
 <div class="empty">No RFQs yet. <a href="/rfqs/new">Ask suppliers for quotes</a> to see savings here.</div>
