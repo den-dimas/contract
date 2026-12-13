@@ -1,12 +1,86 @@
+
 {{> flash}}
-<h1 class="h3">Dashboard</h1>
-<div class="row g-3 mt-1">
-  <div class="col-md-4"><div class="card"><div class="card-body">
-    <div class="display-6">{{counts.suppliers}}</div><div>Active suppliers</div>
-    <a href="/suppliers">Open directory</a>
-  </div></div></div>
-  <div class="col-md-4"><div class="card"><div class="card-body">
-    <div class="display-6">{{counts.projects}}</div><div>Projects</div>
-    <a href="/projects">Open projects</a>
-  </div></div></div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3">Supplier Portal</h1>
+    <p class="text-muted mb-0">Welcome to your supplier workspace.</p>
+  </div>
+  <span class="badge text-bg-primary">Supplier</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h5">Company Information</h2>
+        <hr>
+        <p class="mb-2">
+          <strong>Company:</strong>
+          {{supplier.company_name}}
+        </p>
+        <p class="mb-2">
+          <strong>Trade Name:</strong>
+          {{#if supplier.trade_name}}
+            {{supplier.trade_name}}
+          {{else}}
+            Not provided
+          {{/if}}
+        </p>
+        <p class="mb-2">
+          <strong>Phone:</strong>
+          {{#if supplier.phone}}
+            {{supplier.phone}}
+          {{else}}
+            Not provided
+          {{/if}}
+        </p>
+        <p class="mb-2">
+          <strong>Email:</strong>
+          {{#if supplier.email}}
+            {{supplier.email}}
+          {{else}}
+            Not provided
+          {{/if}}
+        </p>
+        <p class="mb-2">
+          <strong>Address:</strong>
+          {{#if supplier.address}}
+            {{supplier.address}}
+          {{else}}
+            Not provided
+          {{/if}}
+        </p>
+        <p class="mb-0">
+          <strong>Description:</strong>
+          {{#if supplier.description}}
+            {{supplier.description}}
+          {{else}}
+            Not provided
+          {{/if}}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h5">Supplier Workspace</h2>
+        <hr>
+        <p class="text-muted">
+          Manage your products and respond to quotation requests from contractors.
+        </p>
+        <ul class="mb-0">
+          <li>Product Catalog</li>
+          <li>Quotation Requests (RFQs)</li>
+          <li>Submitted Quotations</li>
+          <li>Orders</li>
+        </ul>
+        <p class="small text-muted mt-3 mb-0">
+          These functions will be available as we complete the supplier portal.
+        </p>
+      </div>
+    </div>
+  </div>
 </div>
