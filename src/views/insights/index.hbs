@@ -1,0 +1,99 @@
+{{> flash}}
+<div class="page-head">
+  <div><h1>Insights</h1><div class="sub">Which suppliers to prefer, where the money goes and how your RFQs perform</div></div>
+</div>
+
+<h2 class="section-title">Supplier leaderboard</h2>
+{{#if leaderboard.length}}
+<div class="table-wrap">
+<table class="table table-stack align-middle">
+  <thead><tr><th>#</th><th>Supplier</th><th>Verdict</th><th>Score</th><th class="num">Ratings</th><th class="num">All orders</th><th class="num">On time</th></tr></thead>
+  <tbody>
+    {{#each leaderboard}}
+    <tr>
+      <td data-label="Rank">{{rank}}</td>
+      <td data-label="Supplier"><a class="fw-semibold text-decoration-none" href="/suppliers/{{id}}">{{company_name}}</a> <span class="qual qual-{{qualification}} ">{{qual qualification}}</span></td>
+      <td data-label="Verdict"><span class="tag {{card.verdictTag}}">{{card.verdict}}</span></td>
+      <td data-label="Score"><span class="stars" style="--rating: {{card.overall}}" aria-label="{{card.overall}} out of 5"></span> {{card.overall}}</td>
+      <td data-label="Ratings" class="num">{{card.count}}</td>
+      <td data-label="All orders" class="num">{{orderCnt}}</td>
+      <td data-label="On time" class="num">{{percent card.onTimeRate}}</td>
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty">No ratings yet. Rate a delivered order and your best suppliers will show up here.</div>
+{{/if}}
+
+<h2 class="section-title">Avoid list</h2>
+{{#if avoid.length}}
+<ul class="notice-list">
+  {{#each avoid}}
+  <li><a href="/suppliers/{{id}}">{{company_name}}</a> <span class="qual qual-{{qualification}} ">{{qual qualification}}</span> {{#if card.count}}<span class="small text-muted">{{card.reason}}</span>{{/if}}</li>
+  {{/each}}
+</ul>
+{{else}}
+<div class="empty">No supplier is on the avoid list. Good.</div>
+{{/if}}
+
+<div class="row g-4 mt-1">
+  <div class="col-md-6">
+    <h2 class="section-title">Spend by category</h2>
+    {{#if byCategory.length}}
+    <div class="bar-list">
+      {{#each byCategory}}<div class="bar-row"><span class="bar-label">{{label}}</span><span class="bar-track"><span class="bar-fill" style="--pct: {{pct}}%"></span></span><span class="bar-value">{{money value}}</span></div>{{/each}}
+    </div>
+    {{else}}<div class="empty">No orders yet.</div>{{/if}}
+  </div>
+  <div class="col-md-6">
+    <h2 class="section-title">Spend by project</h2>
+    {{#if byProject.length}}
+    <div class="bar-list">
+      {{#each byProject}}<div class="bar-row"><span class="bar-label">{{label}}</span><span class="bar-track"><span class="bar-fill" style="--pct: {{pct}}%"></span></span><span class="bar-value">{{money value}}</span></div>{{/each}}
+    </div>
+    {{else}}<div class="empty">No orders yet.</div>{{/if}}
+  </div>
+</div>
+
+<h2 class="section-title">RFQ results</h2>
+{{#if rfq.rfqCnt}}
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-label">RFQs run</div><div class="kpi-value">{{rfq.rfqCnt}}</div></div>
+  <div class="kpi"><div class="kpi-label">Average quotes per RFQ</div><div class="kpi-value">{{rfq.avgQuotes}}</div></div>
+  <div class="kpi"><div class="kpi-label">Days from RFQ to award</div><div class="kpi-value">{{#if rfq.avgDays}}{{rfq.avgDays}}{{else}}-{{/if}}</div></div>
+  <div class="kpi is-ok"><div class="kpi-label">Total savings</div><div class="kpi-value">{{money rfq.savings}}</div><div class="kpi-note">For each awarded RFQ, the highest bid minus the bid you accepted</div></div>
+</div>
+{{else}}
+<div class="empty">No RFQs yet. <a href="/rfqs/new">Ask suppliers for quotes</a> to see savings here.</div>
+{{/if}}
+
+<h2 class="section-title">Price trend</h2>
+{{#if materials.length}}
+<form method="GET" action="/insights" class="panel row g-2 mx-0 mb-3">
+  <div class="col-md-8">
+    <select class="form-select" name="material" aria-label="Material">
+      <option value="">Pick a material</option>
+      {{#each materials}}<option value="{{id}}" {{#if isSelected}}selected{{/if}}>{{standard_name}} ({{unit}})</option>{{/each}}
+    </select>
+  </div>
+  <div class="col-md-2"><button class="btn btn-outline-secondary w-100">Show</button></div>
+</form>
+{{#if selected}}
+  {{#if trend.spark}}
+  <div class="panel">
+    <svg viewBox="0 0 {{trend.spark.width}} {{trend.spark.height}}" width="100%" height="{{trend.spark.height}}" role="img" aria-label="Unit price of {{selected.standard_name}} over time" preserveAspectRatio="none">
+      <polyline points="{{trend.spark.points}}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
+    </svg>
+    <div class="small text-muted">First {{money trend.spark.first}}, latest {{money trend.spark.last}} ({{trend.spark.changePct}}%), low {{money trend.spark.min}}, high {{money trend.spark.max}} per {{selected.unit}}. {{trend.count}} prices.</div>
+  </div>
+  {{else}}
+  <div class="empty">Not enough prices for {{selected.standard_name}} to draw a trend. We need at least two.</div>
+  {{/if}}
+{{else}}
+<div class="empty">Pick a material to see how its price moved.</div>
+{{/if}}
+{{else}}
+<div class="empty">No price history yet. Prices show up after you record purchases or award an RFQ.</div>
+{{/if}}

@@ -3,10 +3,46 @@
   <div><h1>Dashboard</h1><div class="sub">{{user.name}}</div></div>
   <div class="actions">
     <a class="btn btn-outline-secondary" href="/suppliers/import">Import suppliers</a>
+    <a class="btn btn-outline-primary" href="/rfqs/new">New RFQ</a>
     <a class="btn btn-primary" href="/projects/new">New project</a>
   </div>
 </div>
-<dl class="summary">
-  <dt>Active suppliers</dt><dd>{{counts.suppliers}} <a class="fs-6 ms-2" href="/suppliers">open</a></dd>
-  <dt>Projects</dt><dd>{{counts.projects}} <a class="fs-6 ms-2" href="/projects">open</a></dd>
-</dl>
+
+{{#if isNewOrg}}
+<h2 class="section-title">Getting started</h2>
+<ol class="steps">
+  <li class="step is-current"><div class="step-title">1. Add your suppliers</div><div class="step-note"><a href="/suppliers/import">Import a spreadsheet</a> or <a href="/suppliers/new">add one by hand</a>.</div></li>
+  <li class="step"><div class="step-title">2. Create a project</div><div class="step-note"><a href="/projects/new">Start a project</a> and list the materials you need.</div></li>
+  <li class="step"><div class="step-title">3. Compare, ask for quotes and order</div><div class="step-note">Compare suppliers on a project, or send a <a href="/rfqs/new">request for quotes</a>.</div></li>
+</ol>
+{{/if}}
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-label">Active suppliers</div><div class="kpi-value" data-count="{{kpis.suppliers}}">{{kpis.suppliers}}</div><div class="kpi-note"><a href="/suppliers">See suppliers</a></div></div>
+  <div class="kpi"><div class="kpi-label">Open RFQs</div><div class="kpi-value" data-count="{{kpis.rfqs}}">{{kpis.rfqs}}</div><div class="kpi-note"><a href="/rfqs">See RFQs</a></div></div>
+  <div class="kpi {{#if kpis.quotes}}is-warn{{/if}}"><div class="kpi-label">Quotes waiting for a decision</div><div class="kpi-value" data-count="{{kpis.quotes}}">{{kpis.quotes}}</div></div>
+  <div class="kpi"><div class="kpi-label">Orders in transit</div><div class="kpi-value" data-count="{{kpis.transit}}">{{kpis.transit}}</div></div>
+  <div class="kpi {{#if kpis.toRate}}is-warn{{/if}}"><div class="kpi-label">Deliveries to rate</div><div class="kpi-value" data-count="{{kpis.toRate}}">{{kpis.toRate}}</div></div>
+  <div class="kpi"><div class="kpi-label">Committed this month</div><div class="kpi-value">{{money kpis.spend}}</div></div>
+</div>
+
+<h2 class="section-title">Needs your attention</h2>
+{{#if hasAttention}}
+<ul class="notice-list">
+  {{#each closing}}<li class="is-unread"><a href="/rfqs/{{id}}">{{title}}</a> closes <span class="due due-soon">{{date due_at}}</span> with {{quote_cnt}} quote{{#unless (eq quote_cnt 1)}}s{{/unless}} so far</li>{{/each}}
+  {{#each pastDue}}<li class="is-unread"><a href="/rfqs/{{id}}">{{title}}</a> closed <span class="due due-over">{{date due_at}}</span> and {{quote_cnt}} quote{{#unless (eq quote_cnt 1)}}s{{/unless}} wait for your decision</li>{{/each}}
+  {{#each unrated}}<li class="is-unread">{{supplier}} delivered {{material}} for {{project}}. <a href="/projects/{{project_id}}/orders/{{id}}/rating/new">Rate this delivery</a></li>{{/each}}
+  {{#each blocked}}<li class="is-unread"><a href="/suppliers/{{supplier_id}}">{{company_name}}</a> is blocked but still invited to <a href="/rfqs/{{rfq_id}}">{{title}}</a></li>{{/each}}
+</ul>
+{{else}}
+<div class="empty">Nothing needs your attention right now.</div>
+{{/if}}
+
+<h2 class="section-title">Recent activity</h2>
+{{#if activity.length}}
+<ul class="notice-list">
+  {{#each activity}}<li {{#unless read_at}}class="is-unread"{{/unless}}><a href="{{link}}">{{message}}</a> <span class="small text-muted">{{date created_at}}</span></li>{{/each}}
+</ul>
+{{else}}
+<div class="empty">No activity yet. Alerts about quotes, deliveries and orders will show up here.</div>
+{{/if}}
