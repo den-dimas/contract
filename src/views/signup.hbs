@@ -1,13 +1,25 @@
 {{> flash}}
-<div class="form-sheet">
-  <h1>Create your company account</h1>
-  {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
-  <form action="/signup" method="POST">
-    <div class="mb-3"><label class="form-label" for="companyName">Company name</label><input class="form-control" id="companyName" name="companyName" value="{{form.companyName}}" autocomplete="organization" required></div>
-    <div class="mb-3"><label class="form-label" for="name">Your name</label><input class="form-control" id="name" name="name" value="{{form.name}}" autocomplete="name" required></div>
-    <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" type="email" name="email" value="{{form.email}}" autocomplete="email" required></div>
-    <div class="mb-4"><label class="form-label" for="password">Password (8 characters or more)</label><input class="form-control" id="password" type="password" name="password" minlength="8" autocomplete="new-password" required></div>
-    <button class="btn btn-primary w-100">Sign up</button>
-  </form>
-  <p class="text-center text-muted small mt-3 mb-0">Already have an account? <a href="/login">Log in</a></p>
+<div class="auth">
+  <aside class="auth-aside">
+    <div class="eyebrow">For contractors</div>
+    <h2>Set up in a few minutes</h2>
+    <ul class="benefits">
+      <li>Invite your suppliers and ask for quotes</li>
+      <li>Compare material, delivery and tax in one table</li>
+      <li>Rate every delivery and build a trusted supplier list</li>
+      <li>Works on your phone at the job site</li>
+    </ul>
+  </aside>
+  <div class="auth-form">
+    <h1>Create your company account</h1>
+    {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+    <form action="/signup" method="POST">
+      <div class="mb-3"><label class="form-label" for="companyName">Company name</label><input class="form-control" id="companyName" name="companyName" value="{{form.companyName}}" autocomplete="organization" required></div>
+      <div class="mb-3"><label class="form-label" for="name">Your name</label><input class="form-control" id="name" name="name" value="{{form.name}}" autocomplete="name" required></div>
+      <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" type="email" name="email" value="{{form.email}}" autocomplete="email" required></div>
+      <div class="mb-4"><label class="form-label" for="password">Password (8 characters or more)</label><input class="form-control" id="password" type="password" name="password" minlength="8" autocomplete="new-password" required></div>
+      <button class="btn btn-primary w-100">Sign up</button>
+    </form>
+    <p class="text-center text-muted small mt-3 mb-0">Already have an account? <a href="/login">Log in</a></p>
+  </div>
 </div>

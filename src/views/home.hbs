@@ -1,18 +1,49 @@
 {{> flash}}
-<h1 class="lede">Buy materials by landed cost, not by quote.</h1>
-<p class="lede-sub">Import supplier price lists, set the distance from each supplier to your site, and compare the full cost with delivery and tax. Rate every delivery so the next order is better informed.</p>
-<div class="actions mb-5">
-  <a class="btn btn-primary" href="/signup">Create company account</a>
-  <a class="btn btn-outline-secondary" href="/login">Log in</a>
+<section class="hero">
+  <div>
+    <div class="eyebrow">Construction purchasing</div>
+    <h1 class="lede">Buy materials by landed cost, not by quote.</h1>
+    <p class="lede-sub">Ask suppliers for prices, compare the full cost with delivery and tax, and track every order to the gate. Suppliers answer requests and build a rating from real deliveries.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/signup">Create company account</a>
+      <a class="btn btn-outline-secondary" href="/login">Log in</a>
+    </div>
+  </div>
+  <div class="mock-bid" role="img" aria-label="Sample bid comparison for 50 ton rebar. Alpha Mix 42,210. Beta Steel 42,262. Gamma Metals 43,900. Alpha Mix is recommended.">
+    <h2>Bid comparison</h2>
+    <div class="mock-sub">50 ton rebar, landed cost</div>
+    <div class="bar-list">
+      <div class="bar-row is-best"><span class="bar-label">Alpha Mix</span><span class="bar-track"><span class="bar-fill" style="--pct: 86%"></span></span><span class="bar-value">42,210</span></div>
+      <div class="bar-row" style="--i: 1"><span class="bar-label">Beta Steel</span><span class="bar-track"><span class="bar-fill" style="--pct: 87%; --i: 1"></span></span><span class="bar-value">42,262</span></div>
+      <div class="bar-row" style="--i: 2"><span class="bar-label">Gamma Metals</span><span class="bar-track"><span class="bar-fill" style="--pct: 90%; --i: 2"></span></span><span class="bar-value">43,900</span></div>
+    </div>
+    <span class="badge-recommended">Recommended</span>
+  </div>
+</section>
+
+<h2 class="section-title"><span>For contractors</span><small>site engineers and project managers</small></h2>
+<ol class="how">
+  <li class="how-card"><h3>Request quotes</h3><p>List what the project needs and invite suppliers. No more phone calls and spreadsheets.</p></li>
+  <li class="how-card"><h3>Compare landed cost</h3><p>See material, delivery and tax side by side, so the cheaper quote is truly the cheaper delivery.</p></li>
+  <li class="how-card"><h3>Award and track delivery</h3><p>Pick the winner in one click and follow the order until the goods arrive.</p></li>
+  <li class="how-card"><h3>Rate suppliers</h3><p>Score punctuality, quantity and quality, so the next choice is better informed.</p></li>
+</ol>
+
+<h2 class="section-title"><span>For suppliers</span><small>sales reps and dispatchers</small></h2>
+<ol class="how how-supplier">
+  <li class="how-card"><h3>Put your goods and services on your shelf</h3><p>Keep prices, lead times and minimum orders in one place.</p></li>
+  <li class="how-card"><h3>Answer RFQs</h3><p>Open a request, enter your prices and send. You can revise until the deadline.</p></li>
+  <li class="how-card"><h3>Win orders</h3><p>See at once when a contractor awards you the job and what to deliver.</p></li>
+  <li class="how-card"><h3>Build your rating</h3><p>On-time, full and good delivery earns a higher rating and more invitations.</p></li>
+</ol>
+
+<div class="cta-band">
+  <div>
+    <h2>Ready to buy smarter?</h2>
+    <p>Contractors sign up free. Suppliers join with an invite link from a contractor.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="/signup">Create company account</a>
+    <a class="btn btn-outline-secondary" href="/login">Log in</a>
+  </div>
 </div>
-<h2 class="section-title"><span>How a comparison reads</span><small>sample, 50 ton rebar</small></h2>
-<div class="table-wrap">
-<table class="table table-stack align-middle">
-  <thead><tr><th>Supplier</th><th class="num">Material</th><th class="num">Delivery</th><th class="num">Tax 5%</th><th class="num">Landed cost</th></tr></thead>
-  <tbody>
-    <tr class="best"><td data-label="Supplier">Alpha Mix</td><td data-label="Material" class="num">39,000.00</td><td data-label="Delivery" class="num">1,200.00</td><td data-label="Tax 5%" class="num">2,010.00</td><td data-label="Landed cost" class="num fw-semibold">42,210.00</td></tr>
-    <tr><td data-label="Supplier">Beta Steel</td><td data-label="Material" class="num">40,000.00</td><td data-label="Delivery" class="num">250.00</td><td data-label="Tax 5%" class="num">2,012.50</td><td data-label="Landed cost" class="num fw-semibold">42,262.50</td></tr>
-  </tbody>
-</table>
-</div>
-<p class="text-muted small mt-2">The cheaper quote is not always the cheaper delivery.</p>

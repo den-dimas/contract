@@ -1,0 +1,20 @@
+@media (max-width: 767.98px) {
+  .bid-table > thead > tr > th:first-child,
+  .bid-table > tbody > tr > td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--sheet);
+    box-shadow: 1px 0 0 var(--rule);
+  }
+
+  .bid-table > thead > tr > th:first-child {
+    background: var(--sunk);
+  }
+}
+
+.col-w-40 { width: 40px; }
+.col-w-200 { width: 200px; }
+.col-w-220 { width: 220px; }
+.input-w-90 { width: 90px; }
+.min-w-640 { min-width: 640px; }

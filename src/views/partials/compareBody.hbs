@@ -17,7 +17,7 @@
         <form class="d-flex gap-1" hx-post="/projects/{{@root.project.id}}/distances" hx-target="#compare" hx-swap="innerHTML">
           <input type="hidden" name="supplier_id" value="{{supplierId}}">
           <input type="hidden" name="sort" value="{{@root.sort}}">
-          <input class="form-control form-control-sm" style="width: 90px" type="number" name="distance_km" value="{{distanceKm}}" min="0" step="0.1" aria-label="Distance in km">
+          <input class="form-control form-control-sm input-w-90" type="number" name="distance_km" value="{{distanceKm}}" min="0" step="0.1" aria-label="Distance in km">
           <button class="btn btn-sm btn-outline-secondary">Set</button>
         </form>
       </td>

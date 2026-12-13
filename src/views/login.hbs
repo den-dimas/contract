@@ -1,11 +1,22 @@
 {{> flash}}
-<div class="form-sheet">
-  <h1>Log in</h1>
-  {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
-  <form action="/login" method="POST">
-    <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" type="email" name="email" value="{{email}}" autocomplete="email" required></div>
-    <div class="mb-4"><label class="form-label" for="password">Password</label><input class="form-control" id="password" type="password" name="password" autocomplete="current-password" required></div>
-    <button class="btn btn-primary w-100">Log in</button>
-  </form>
-  <p class="text-center text-muted small mt-3 mb-0">New here? <a href="/signup">Create a company account</a></p>
+<div class="auth">
+  <aside class="auth-aside">
+    <div class="eyebrow">Welcome back</div>
+    <h2>Pick up where you left off</h2>
+    <ul class="benefits">
+      <li>See open requests and what needs your answer today</li>
+      <li>Compare quotes by landed cost</li>
+      <li>Track orders from award to delivery</li>
+    </ul>
+  </aside>
+  <div class="auth-form">
+    <h1>Log in</h1>
+    {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+    <form action="/login" method="POST">
+      <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" type="email" name="email" value="{{email}}" autocomplete="email" required></div>
+      <div class="mb-4"><label class="form-label" for="password">Password</label><input class="form-control" id="password" type="password" name="password" autocomplete="current-password" required></div>
+      <button class="btn btn-primary w-100">Log in</button>
+    </form>
+    <p class="text-center text-muted small mt-3 mb-0">New here? <a href="/signup">Create a company account</a></p>
+  </div>
 </div>
