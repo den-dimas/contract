@@ -1,7 +1,13 @@
 
 const express = require('express');
-const { query } = require('../db');
+const { query, withTransaction } = require('../db');
 const { parseId, parseAmount, cleanText } = require('../lib/parse');
+const { toPercent } = require('../lib/num');
+const {
+  SUPPLIER_STATUS, INVITE_STATUS, QUOTE_STATUS,
+} = require('../lib/status');
+const { QUAL_LABELS, QUALIFICATIONS, isQualification } = require('../lib/qualification');
+const { MAX_SCORE, overallOf, buildScorecard, suggestQualification } = require('../lib/scorecard');
 const {
   MAX_AMOUNT,
   MAX_NAME_LENGTH,
@@ -12,15 +18,22 @@ const DUPLICATE_KEY_CODE = 'ER_DUP_ENTRY';
 const REFERENCED_CODE = 'ER_ROW_IS_REFERENCED_2';
 const MISSING_PARENT_CODE = 'ER_NO_REFERENCED_ROW_2';
 
-const STATUS_ACTIVE = 'active';
-const STATUS_INACTIVE = 'inactive';
+const NOT_FOUND_MESSAGE = 'This supplier does not exist.';
 const STATUS_ALL = 'all';
 
 const STATUSES = [
-  STATUS_ACTIVE,
-  STATUS_INACTIVE,
+  SUPPLIER_STATUS.ACTIVE,
+  SUPPLIER_STATUS.INACTIVE,
   STATUS_ALL,
 ];
+
+const QUAL_ALL = 'all';
+const DEFAULT_LEAD_DAYS = 3;
+const MAX_LEAD_DAYS = 365;
+const DEFAULT_MIN_QTY = 0;
+const MAX_NOTE_LENGTH = 120;
+const RECENT_RATINGS = 10;
+const NOTES_SHOWN = 5;
 
 const SUPPLIER_ROW_VIEW = 'partials/supplierRow';
 const CATALOG_ROW_VIEW = 'partials/catalogRow';
@@ -45,6 +58,7 @@ function findSupplier(id, orgId) {
        address,
        description,
        status,
+       qualification,
        (SELECT COUNT(*)
         FROM supplier_catalogs c
         WHERE c.supplier_id = suppliers.id) AS catalog_cnt
@@ -72,6 +86,9 @@ function listCatalog(supplierId) {
        c.unit_price,
        c.capacity,
        c.delivery_rate_km,
+       c.lead_time_days,
+       c.min_order_qty,
+       c.is_listed,
        m.id AS material_id,
        m.standard_name,
        m.unit
@@ -93,6 +110,9 @@ function findCatalogRow(id, supplierId) {
        c.unit_price,
        c.capacity,
        c.delivery_rate_km,
+       c.lead_time_days,
+       c.min_order_qty,
+       c.is_listed,
        m.standard_name,
        m.unit
      FROM supplier_catalogs c
@@ -102,12 +122,89 @@ function findCatalogRow(id, supplierId) {
   ).then((rows) => rows[0] ?? null);
 }
 
-// Handle supplier not found
-function notFound(res) {
-  return res.status(404).page('error', {
-    title: 'Not found',
-    message: 'This supplier does not exist.',
-  });
+function buildQualOptions(current) {
+  return QUALIFICATIONS.map((value) => ({
+    value,
+    label: QUAL_LABELS[value],
+    isCurrent: value === current,
+  }));
+}
+
+function listRatingRows(supplierId, orgId) {
+  return query(
+    `SELECT
+       r.punctuality_score,
+       r.quantity_score,
+       r.quality_score,
+       r.comment,
+       r.created_at,
+       o.project_id,
+       p.name AS project,
+       m.standard_name AS material
+     FROM ratings r
+     JOIN orders o ON o.id = r.order_id
+     JOIN projects p ON p.id = o.project_id
+     JOIN master_materials m ON m.id = o.material_id
+     WHERE o.supplier_id = ? AND p.org_id = ?
+     ORDER BY r.created_at DESC, r.id DESC`,
+    [supplierId, orgId],
+  );
+}
+
+async function loadInviteStats(supplierId, orgId) {
+  const [[invites], [awards]] = await Promise.all([
+    query(
+      `SELECT
+         COUNT(*) AS invited,
+         COALESCE(SUM(i.status = ?), 0) AS quoted
+       FROM rfq_invites i
+       JOIN rfqs r ON r.id = i.rfq_id
+       WHERE i.supplier_id = ? AND r.org_id = ?`,
+      [INVITE_STATUS.QUOTED, supplierId, orgId],
+    ),
+    query(
+      `SELECT COUNT(*) AS awarded
+       FROM quotes q
+       JOIN rfqs r ON r.id = q.rfq_id
+       WHERE q.supplier_id = ? AND r.org_id = ? AND q.status = ?`,
+      [supplierId, orgId, QUOTE_STATUS.AWARDED],
+    ),
+  ]);
+
+  return {
+    invited: Number(invites.invited),
+    quoted: Number(invites.quoted),
+    awarded: Number(awards.awarded),
+  };
+}
+
+function scoreBars(averages) {
+  const labels = [
+    ['punctuality', 'On time delivery'],
+    ['quantity', 'Correct quantity'],
+    ['quality', 'Quality'],
+  ];
+
+  return labels.map(([key, label]) => ({
+    label,
+    value: averages[key],
+    pct: toPercent((averages[key] ?? 0) / MAX_SCORE),
+  }));
+}
+
+function withOverall(row) {
+  return { ...row, overall: overallOf(row).toFixed(1) };
+}
+
+function listNotes(supplierId) {
+  return query(
+    `SELECT note
+     FROM supplier_notes
+     WHERE supplier_id = ?
+     ORDER BY id DESC
+     LIMIT ${NOTES_SHOWN}`,
+    [supplierId],
+  );
 }
 
 // ==========================================
@@ -173,6 +270,9 @@ function readCatalogForm(body) {
   const capacity = parseAmount(body.capacity);
   const rate = parseAmount(body.deliveryRateKm);
 
+  const leadTime = parseAmount(body.leadTimeDays);
+  const minQty = parseAmount(body.minOrderQty);
+
   const isValid = [price, capacity, rate].every(
     (num) => num !== null && num <= MAX_AMOUNT,
   );
@@ -183,13 +283,54 @@ function readCatalogForm(body) {
     };
   }
 
+  const isLeadValid =
+    leadTime === null ||
+    (Number.isInteger(leadTime) && leadTime <= MAX_LEAD_DAYS);
+
+  if (!isLeadValid) {
+    return {
+      error: `Lead time must be a whole number of days from 0 to ${MAX_LEAD_DAYS}.`,
+    };
+  }
+
+  if (minQty !== null && minQty > MAX_AMOUNT) {
+    return {
+      error: `Minimum order must be a number from 0 to ${MAX_AMOUNT}.`,
+    };
+  }
+
   return {
     value: {
       price,
       capacity,
       rate,
+      leadTime,
+      minQty,
     },
   };
+}
+
+function buildQualTabs(filters, current) {
+  const tabs = [
+    { value: QUAL_ALL, label: 'All' },
+    ...QUALIFICATIONS.map((value) => ({ value, label: QUAL_LABELS[value] })),
+  ];
+
+  return tabs.map((tab) => {
+    const params = new URLSearchParams();
+
+    for (const [key, val] of Object.entries(filters)) {
+      if (val) params.set(key, val);
+    }
+
+    if (tab.value !== QUAL_ALL) params.set('qual', tab.value);
+
+    return {
+      ...tab,
+      href: `/suppliers?${params}`,
+      isActive: tab.value === current,
+    };
+  });
 }
 
 // ==========================================
@@ -200,7 +341,11 @@ function readCatalogForm(body) {
 router.get('/', async (req, res) => {
   const status = STATUSES.includes(req.query.status)
     ? req.query.status
-    : STATUS_ACTIVE;
+    : SUPPLIER_STATUS.ACTIVE;
+
+  const qual = isQualification(req.query.qual)
+    ? req.query.qual
+    : QUAL_ALL;
 
   const q = cleanText(req.query.q);
   const materialId = parseId(req.query.material);
@@ -216,6 +361,11 @@ router.get('/', async (req, res) => {
   if (status !== STATUS_ALL) {
     conditions.push('s.status = ?');
     params.push(status);
+  }
+
+  if (qual !== QUAL_ALL) {
+    conditions.push('s.qualification = ?');
+    params.push(qual);
   }
 
   if (materialId) {
@@ -239,6 +389,7 @@ router.get('/', async (req, res) => {
          s.phone,
          s.email,
          s.status,
+         s.qualification,
          COUNT(c.id) AS catalog_cnt
        FROM suppliers s
        LEFT JOIN supplier_catalogs c
@@ -260,8 +411,10 @@ router.get('/', async (req, res) => {
     title: 'Suppliers',
     suppliers,
     materials: materialOptions,
+    qualTabs: buildQualTabs({ q, status, material: materialId }, qual),
     q,
     status,
+    qual,
     materialId,
   });
 });
@@ -345,18 +498,37 @@ router.get('/:id', async (req, res) => {
     req.user.org_id,
   );
 
-  if (!supplier) return notFound(res);
+  if (!supplier) return res.notFound(NOT_FOUND_MESSAGE);
 
-  const [catalog, materials] = await Promise.all([
+  const [catalog, materials, ratings, stats, notes] = await Promise.all([
     listCatalog(supplier.id),
     listMaterials(),
+    listRatingRows(supplier.id, req.user.org_id),
+    loadInviteStats(supplier.id, req.user.org_id),
+    listNotes(supplier.id),
   ]);
+
+  const scorecard = buildScorecard(ratings, stats);
+  const recentRatings = ratings.slice(0, RECENT_RATINGS).map(withOverall);
+
+  const bars = scoreBars(scorecard.averages);
+
+  const suggestion = suggestQualification(
+    scorecard.verdict,
+    supplier.qualification,
+  );
 
   res.page('suppliers/show', {
     title: supplier.company_name,
     supplier,
     catalog,
     materials,
+    scorecard,
+    bars,
+    recentRatings,
+    notes,
+    suggestion,
+    qualOptions: buildQualOptions(supplier.qualification),
   });
 });
 
@@ -371,7 +543,7 @@ router.get('/:id/edit', async (req, res) => {
     req.user.org_id,
   );
 
-  if (!supplier) return notFound(res);
+  if (!supplier) return res.notFound(NOT_FOUND_MESSAGE);
 
   res.page('suppliers/form', {
     title: 'Edit supplier',
@@ -392,7 +564,7 @@ router.post('/:id', async (req, res) => {
     req.user.org_id,
   );
 
-  if (!supplier) return notFound(res);
+  if (!supplier) return res.notFound(NOT_FOUND_MESSAGE);
 
   const { form, error } = readSupplierForm(req.body);
 
@@ -454,7 +626,7 @@ function setStatus(status) {
       req.user.org_id,
     );
 
-    if (!supplier) return notFound(res);
+    if (!supplier) return res.notFound(NOT_FOUND_MESSAGE);
 
     await query(
       'UPDATE suppliers SET status = ? WHERE id = ? AND org_id = ?',
@@ -469,8 +641,51 @@ function setStatus(status) {
   };
 }
 
-router.post('/:id/deactivate', setStatus(STATUS_INACTIVE));
-router.post('/:id/reactivate', setStatus(STATUS_ACTIVE));
+router.post('/:id/deactivate', setStatus(SUPPLIER_STATUS.INACTIVE));
+router.post('/:id/reactivate', setStatus(SUPPLIER_STATUS.ACTIVE));
+
+// ==========================================
+// Set Qualification
+// POST /suppliers/:id/qualification
+// ==========================================
+
+router.post('/:id/qualification', async (req, res) => {
+  const supplier = await findSupplier(
+    parseId(req.params.id),
+    req.user.org_id,
+  );
+
+  if (!supplier) return res.notFound(NOT_FOUND_MESSAGE);
+
+  const back = () => res.redirect(`/suppliers/${supplier.id}`);
+  const { qualification } = req.body;
+  const note = cleanText(req.body.note);
+
+  if (!isQualification(qualification)) {
+    res.flash('Pick a valid qualification.');
+    return back();
+  }
+
+  await withTransaction(async (conn) => {
+    await conn.execute(
+      'UPDATE suppliers SET qualification = ? WHERE id = ? AND org_id = ?',
+      [qualification, supplier.id, req.user.org_id],
+    );
+
+    if (!note) return;
+
+    await conn.execute(
+      'INSERT IGNORE INTO supplier_notes (supplier_id, note) VALUES (?, ?)',
+      [
+        supplier.id,
+        `${QUAL_LABELS[qualification]}: ${note}`.slice(0, MAX_NOTE_LENGTH),
+      ],
+    );
+  });
+
+  res.flash(`Marked as ${QUAL_LABELS[qualification].toLowerCase()}.`);
+  return back();
+});
 
 // ==========================================
 // Add Material to Supplier Catalog
@@ -483,7 +698,7 @@ router.post('/:id/catalog', async (req, res) => {
     req.user.org_id,
   );
 
-  if (!supplier) return notFound(res);
+  if (!supplier) return res.notFound(NOT_FOUND_MESSAGE);
 
   const materialId = parseId(req.body.materialId);
   const { value, error } = readCatalogForm(req.body);
@@ -507,15 +722,19 @@ router.post('/:id/catalog', async (req, res) => {
          material_id,
          unit_price,
          capacity,
-         delivery_rate_km
+         delivery_rate_km,
+         lead_time_days,
+         min_order_qty
        )
-       VALUES (?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         supplier.id,
         materialId,
         value.price,
         value.capacity,
         value.rate,
+        value.leadTime ?? DEFAULT_LEAD_DAYS,
+        value.minQty ?? DEFAULT_MIN_QTY,
       ],
     );
 
@@ -547,7 +766,7 @@ router.post('/:id/catalog/:catalogId', async (req, res) => {
     req.user.org_id,
   );
 
-  if (!supplier) return notFound(res);
+  if (!supplier) return res.notFound(NOT_FOUND_MESSAGE);
 
   const catalogId = parseId(req.params.catalogId);
 
@@ -575,12 +794,16 @@ router.post('/:id/catalog/:catalogId', async (req, res) => {
      SET
        unit_price = ?,
        capacity = ?,
-       delivery_rate_km = ?
+       delivery_rate_km = ?,
+       lead_time_days = ?,
+       min_order_qty = ?
      WHERE id = ? AND supplier_id = ?`,
     [
       value.price,
       value.capacity,
       value.rate,
+      value.leadTime ?? row.lead_time_days,
+      value.minQty ?? row.min_order_qty,
       row.id,
       supplier.id,
     ],
@@ -609,7 +832,7 @@ router.post('/:id/catalog/:catalogId/delete', async (req, res) => {
     req.user.org_id,
   );
 
-  if (!supplier) return notFound(res);
+  if (!supplier) return res.notFound(NOT_FOUND_MESSAGE);
 
   const row = await findCatalogRow(
     parseId(req.params.catalogId),

@@ -22,11 +22,16 @@
     </select>
   </div>
   <div class="col-md-2"><button class="btn btn-outline-secondary w-100">Filter</button></div>
+  {{#unless (eq qual 'all')}}<input type="hidden" name="qual" value="{{qual}}">{{/unless}}
 </form>
+<nav class="sort-tabs" aria-label="Qualification">
+  <span>Qualification</span>
+  {{#each qualTabs}}<a href="{{href}}" {{#if isActive}}class="active" aria-current="true"{{/if}}>{{label}}</a>{{/each}}
+</nav>
 {{#if suppliers.length}}
 <div class="table-wrap">
 <table class="table table-hover table-stack align-middle">
-  <thead><tr><th>Company</th><th>License</th><th class="num">Materials</th><th>Status</th><th></th></tr></thead>
+  <thead><tr><th>Company</th><th>License</th><th class="num">Materials</th><th>Qualification</th><th>Status</th><th></th></tr></thead>
   <tbody>{{#each suppliers}}{{> supplierRow}}{{/each}}</tbody>
 </table>
 </div>

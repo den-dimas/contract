@@ -4,18 +4,82 @@
     <div class="crumb"><a href="/suppliers">Suppliers</a> / {{supplier.company_name}}</div>
     <h1>{{supplier.company_name}}</h1>
     <div class="sub">License: {{#if supplier.license_no}}{{supplier.license_no}}{{else}}none{{/if}}
-      <span class="tag {{#if (eq supplier.status 'active')}}tag-ok{{else}}tag-off{{/if}} ms-1">{{supplier.status}}</span></div>
+      <span class="tag {{#if (eq supplier.status 'active')}}tag-ok{{else}}tag-off{{/if}} ms-1">{{supplier.status}}</span>
+      <span class="qual qual-{{supplier.qualification}} ms-1">{{qual supplier.qualification}}</span></div>
   </div>
   <div class="actions">
     <a class="btn btn-outline-secondary" href="/suppliers/{{supplier.id}}/edit">Edit</a>
     <a class="btn btn-outline-secondary" href="/suppliers">Back</a>
   </div>
 </div>
+<div hx-get="/suppliers/{{supplier.id}}/portal-access" hx-trigger="load" hx-swap="outerHTML"></div>
+<h2 class="section-title">Scorecard</h2>
+<div class="panel mb-4">
+  <div class="mb-3">
+    <span class="tag {{scorecard.verdictTag}} fs-6">{{scorecard.verdict}}</span>
+    <span class="ms-2">{{scorecard.reason}}</span>
+  </div>
+  {{#if suggestion}}
+  <form class="mb-3" action="/suppliers/{{supplier.id}}/qualification" method="POST">
+    <input type="hidden" name="qualification" value="{{suggestion.qualification}}">
+    <button class="btn btn-sm btn-outline-primary">{{suggestion.label}}</button>
+  </form>
+  {{/if}}
+  {{#if scorecard.count}}
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <div class="small text-muted">Overall</div>
+      <span class="stars" style="--rating: {{scorecard.overall}}" aria-label="{{scorecard.overall}} out of 5"></span>
+      <strong>{{scorecard.overall}}</strong> from {{scorecard.count}} rating{{#unless (eq scorecard.count 1)}}s{{/unless}}
+      <div class="small">Trend: {{scorecard.trend}}</div>
+      <div class="small">Delivered on time: {{percent scorecard.onTimeRate}}</div>
+      {{#if scorecard.responseRate}}<div class="small">Quote response rate: {{percent scorecard.responseRate}}</div>{{/if}}
+      {{#if scorecard.winRate}}<div class="small">Quotes won: {{percent scorecard.winRate}}</div>{{/if}}
+    </div>
+    <div class="col-md-8">
+      <div class="bar-list">
+        {{#each bars}}
+        <div class="bar-row">
+          <span class="bar-label">{{label}}</span>
+          <span class="bar-track"><span class="bar-fill" style="--pct: {{pct}}%"></span></span>
+          <span class="bar-value">{{value}}</span>
+        </div>
+        {{/each}}
+      </div>
+    </div>
+  </div>
+  <h3 class="h6">Recent ratings</h3>
+  <ul class="notice-list">
+    {{#each recentRatings}}
+    <li>
+      <span class="stars" style="--rating: {{overall}}" aria-label="{{overall}} out of 5"></span>
+      <a href="/projects/{{project_id}}">{{project}}</a> - {{material}} - {{date created_at}}
+      {{#if comment}}<div class="small text-muted">{{comment}}</div>{{/if}}
+    </li>
+    {{/each}}
+  </ul>
+  {{else}}
+  <div class="empty">No ratings yet. Rate a delivery from a project page to build the scorecard.</div>
+  {{/if}}
+</div>
+<h2 class="section-title">Qualification</h2>
+<form class="panel row g-2 mx-0 mb-4" action="/suppliers/{{supplier.id}}/qualification" method="POST">
+  <div class="col-md-3">
+    <select class="form-select" name="qualification" aria-label="Qualification">
+      {{#each qualOptions}}<option value="{{value}}" {{#if isCurrent}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </div>
+  <div class="col-md-7"><input class="form-control" type="text" name="note" maxlength="100" placeholder="Reason (optional)" aria-label="Reason"></div>
+  <div class="col-md-2"><button class="btn btn-outline-primary w-100">Save</button></div>
+  {{#if notes.length}}
+  <ul class="small text-muted mt-2 mb-0">{{#each notes}}<li>{{note}}</li>{{/each}}</ul>
+  {{/if}}
+</form>
 <h2 class="section-title">Catalog</h2>
 {{#if catalog.length}}
 <div class="table-wrap">
 <table class="table table-stack align-middle">
-  <thead><tr><th>Material</th><th>Unit price</th><th>Capacity</th><th>Delivery rate per km</th><th></th></tr></thead>
+  <thead><tr><th>Material</th><th>Unit price</th><th>Capacity</th><th>Delivery rate per km</th><th>Lead time (days)</th><th>Min order</th><th></th></tr></thead>
   <tbody>{{#each catalog}}{{> catalogRow}}{{/each}}</tbody>
 </table>
 </div>
@@ -33,5 +97,7 @@
   <div class="col-md-2"><input class="form-control" type="number" step="0.01" min="0" name="unitPrice" placeholder="Unit price" aria-label="Unit price" required></div>
   <div class="col-md-2"><input class="form-control" type="number" step="0.01" min="0" name="capacity" placeholder="Capacity" aria-label="Capacity" required></div>
   <div class="col-md-3"><input class="form-control" type="number" step="0.01" min="0" name="deliveryRateKm" placeholder="Delivery rate per km" aria-label="Delivery rate per km" required></div>
+  <div class="col-md-3"><input class="form-control" type="number" step="1" min="0" name="leadTimeDays" placeholder="Lead time in days (3)" aria-label="Lead time in days"></div>
+  <div class="col-md-3"><input class="form-control" type="number" step="0.01" min="0" name="minOrderQty" placeholder="Minimum order (0)" aria-label="Minimum order quantity"></div>
   <div class="col-md-2"><button class="btn btn-primary w-100">Add</button></div>
 </form>
