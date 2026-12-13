@@ -3,6 +3,7 @@ const { query, withTransaction } = require('../db');
 const { hashPassword, verifyPassword } = require('../lib/password');
 const { cleanText } = require('../lib/parse');
 const { startSession, endSession, homeOf } = require('../middleware/auth');
+const { buildHomeFacts } = require('../lib/homeFacts');
 
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_COMPANY_LENGTH = 120;
@@ -18,7 +19,7 @@ function skipIfLoggedIn(req, res, next) {
   next();
 }
 
-router.get('/', skipIfLoggedIn, (req, res) => res.page('home'));
+router.get('/', skipIfLoggedIn, (req, res) => res.page('home', buildHomeFacts()));
 
 router.get('/login', skipIfLoggedIn, (req, res) => res.page('login', { title: 'Log in' }));
 

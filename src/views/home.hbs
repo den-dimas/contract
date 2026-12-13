@@ -21,6 +21,13 @@
   </div>
 </section>
 
+<ul class="fact-strip" aria-label="Quick facts">
+  <li class="fact"><span class="fact-value" data-count="3">3</span><span class="fact-label">scores for every delivery: on time, quantity and quality</span></li>
+  <li class="fact"><span class="fact-value" data-count="{{weights.0.pct}}" data-suffix="%">{{weights.0.pct}}%</span><span class="fact-label">of the pick comes from price. The rest is track record and speed.</span></li>
+  <li class="fact"><span class="fact-value" data-count="{{inviteDays}}" data-suffix=" days">{{inviteDays}} days</span><span class="fact-label">to use a supplier invite link. It works once.</span></li>
+  <li class="fact"><span class="fact-value" data-count="0">0</span><span class="fact-label">rival prices shown to a supplier. Each one sees only their own quote.</span></li>
+</ul>
+
 <h2 class="section-title"><span>For contractors</span><small>site engineers and project managers</small></h2>
 <ol class="how">
   <li class="how-card"><h3>Request quotes</h3><p>List what the project needs and invite suppliers. No more phone calls and spreadsheets.</p></li>
@@ -36,6 +43,117 @@
   <li class="how-card"><h3>Win orders</h3><p>See at once when a contractor awards you the job and what to deliver.</p></li>
   <li class="how-card"><h3>Build your rating</h3><p>On-time, full and good delivery earns a higher rating and more invitations.</p></li>
 </ol>
+
+<h2 class="section-title reveal"><span>What goes on the shelf</span><small>goods and services in one list</small></h2>
+<div class="shelf-demo reveal">
+  <div class="panel">
+    <h3 class="kind-title">Goods</h3>
+    <ul class="chip-list">
+      <li class="chip">Ready-mix concrete C30</li>
+      <li class="chip">Rebar SD420</li>
+      <li class="chip">H-beam steel</li>
+      <li class="chip">Welded wire mesh</li>
+      <li class="chip">Formwork plywood</li>
+    </ul>
+    <h3 class="kind-title is-service">Services</h3>
+    <ul class="chip-list">
+      <li class="chip is-service">Crane rental</li>
+      <li class="chip is-service">Concrete pump truck</li>
+      <li class="chip is-service">Excavator with driver</li>
+      <li class="chip is-service">Rebar crew</li>
+      <li class="chip is-service">Formwork crew</li>
+    </ul>
+  </div>
+  <div class="panel shelf-card" role="img" aria-label="Sample shelf item. Crane rental, 50 ton. 18,000 per day. Ready in 2 days. Minimum 1 day. Listed.">
+    <div class="shelf-card-head">
+      <span class="tag tag-info">Service</span>
+      <span class="tag tag-ok">Listed</span>
+    </div>
+    <div class="shelf-card-name">Crane rental, 50 ton</div>
+    <div class="shelf-card-price"><span class="num">18,000</span> per day</div>
+    <dl class="shelf-card-meta">
+      <div><dt>Ready in</dt><dd>2 days</dd></div>
+      <div><dt>Minimum</dt><dd>1 day</dd></div>
+      <div><dt>Note</dt><dd>Operator and rigger included</dd></div>
+    </dl>
+  </div>
+</div>
+
+<h2 class="section-title reveal"><span>How the winner is picked</span><small>full cost first, then track record</small></h2>
+<div class="pick-grid reveal">
+  <div class="panel receipt">
+    <h3>Landed cost of one quote</h3>
+    <p class="receipt-sub">{{sample.item}}, {{sample.quantity}} {{sample.unit}}</p>
+    <dl class="receipt-lines">
+      <div><dt>{{sample.quantity}} {{sample.unit}} x {{money sample.unitPrice}}</dt><dd class="num">{{money sample.subtotal}}</dd></div>
+      <div><dt>Delivery to site</dt><dd class="num">{{money sample.delivery}}</dd></div>
+      <div><dt>Tax {{sample.taxPct}}%</dt><dd class="num">{{money sample.tax}}</dd></div>
+      <div class="receipt-total"><dt>Landed cost</dt><dd class="num">{{money sample.total}}</dd></div>
+    </dl>
+    <p class="receipt-note">A low price with a big delivery fee can still lose. Every quote is compared on this last line.</p>
+  </div>
+  <div class="panel">
+    <h3>Score behind "Recommended"</h3>
+    <ul class="bar-list weight-list">
+      {{#each weights}}
+      <li class="bar-row"><span class="bar-label">{{label}}</span><span class="bar-track"><span class="bar-fill" style="--pct: {{pct}}%"></span></span><span class="bar-value">{{pct}}%</span></li>
+      {{/each}}
+    </ul>
+    <p class="receipt-note">Quotes that arrive after the needed-by date, or that have expired, lose points. You can still award any supplier you like.</p>
+  </div>
+</div>
+
+<h2 class="section-title reveal"><span>From request to rating</span><small>every order follows the same path</small></h2>
+<ol class="lifecycle reveal">
+  <li class="life-step"><span class="tag tag-info">Open</span><h3>Request sent</h3><p>Items, quantities and the needed-by date go to the suppliers you picked.</p></li>
+  <li class="life-step"><span class="tag tag-warn">Quotes in</span><h3>Quotes come in</h3><p>Suppliers answer from their portal. Phone quotes can be typed in by staff.</p></li>
+  <li class="life-step"><span class="tag tag-ok">Awarded</span><h3>Winner chosen</h3><p>Orders are created at once and the other suppliers are told the result.</p></li>
+  <li class="life-step"><span class="tag tag-ok">Delivered</span><h3>Goods on site</h3><p>The site team marks the delivery when the truck arrives at the gate.</p></li>
+  <li class="life-step"><span class="tag tag-off">Rated</span><h3>Delivery rated</h3><p>One to five stars for on time, quantity and quality.</p></li>
+</ol>
+
+<h2 class="section-title reveal"><span>Know who to call again</span><small>a verdict from real deliveries</small></h2>
+<div class="verdict-grid reveal">
+  <div class="verdict-card is-ok">
+    <span class="tag tag-ok">Prefer</span>
+    <span class="stars" style="--rating: 4.6" aria-label="4.6 out of 5"></span>
+    <p>Average of {{preferMin}} stars or more and mostly on time. Invite them first.</p>
+  </div>
+  <div class="verdict-card is-warn">
+    <span class="tag tag-warn">Use with care</span>
+    <span class="stars" style="--rating: 3.3" aria-label="3.3 out of 5"></span>
+    <p>Some late or short deliveries. Check stock and dates before you award.</p>
+  </div>
+  <div class="verdict-card is-bad">
+    <span class="tag tag-bad">Avoid</span>
+    <span class="stars" style="--rating: 2" aria-label="2 out of 5"></span>
+    <p>Average of {{avoidMax}} stars or less. Mark them blocked so they never get new requests.</p>
+  </div>
+</div>
+
+<h2 class="section-title reveal"><span>Common questions</span><small>from the site office</small></h2>
+<div class="faq reveal">
+  <details>
+    <summary>Can suppliers see each other's prices?</summary>
+    <p>No. Each supplier sees only their own quote. After the award they only learn whether they won.</p>
+  </details>
+  <details>
+    <summary>A supplier gave me a price by phone. Can I still use it?</summary>
+    <p>Yes. Open the request and type the quote in for them. It is compared with the others in the same table.</p>
+  </details>
+  <details>
+    <summary>How does a supplier join?</summary>
+    <p>Send an invite link from the supplier page. It works once and runs out after {{inviteDays}} days.</p>
+  </details>
+  <details>
+    <summary>What if a supplier keeps delivering late?</summary>
+    <p>Their rating drops and their verdict changes. Mark them as blocked and they will not appear in new requests.</p>
+  </details>
+  <details>
+    <summary>Does it work on a phone at the site?</summary>
+    <p>Yes. Every page fits a phone screen, and tables turn into cards you can scroll down.</p>
+  </details>
+</div>
 
 <div class="cta-band">
   <div>

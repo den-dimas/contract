@@ -3,12 +3,16 @@
   var LEAVE_MS = 300;
   var COUNT_MS = 900;
   var MAX_STAGGER = 12;
+  var REVEAL_THRESHOLD = 0.1;
   var STAGGER_GROUPS = [
     ['.kpi-grid', '.kpi'],
     ['.how', '.how-card'],
     ['.steps', '.step'],
     ['.bar-list', '.bar-row'],
     ['.notice-list', 'li'],
+    ['.fact-strip', '.fact'],
+    ['.lifecycle', '.life-step'],
+    ['.verdict-grid', '.verdict-card'],
     ['tbody', 'tr']
   ];
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -87,10 +91,25 @@
     });
   }
 
+  function initReveal(root) {
+    var items = root.querySelectorAll('.reveal:not(.is-visible)');
+    if (reduceMotion || !items.length || !('IntersectionObserver' in window)) return;
+    document.documentElement.classList.add('js-reveal');
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: REVEAL_THRESHOLD });
+    items.forEach(function (el) { observer.observe(el); });
+  }
+
   function init(root) {
     initToasts(root);
     initStagger(root);
     initCounts(root);
+    initReveal(root);
   }
 
   if (window.htmx) window.htmx.config.globalViewTransitions = !reduceMotion;
